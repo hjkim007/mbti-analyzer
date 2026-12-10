@@ -26,7 +26,20 @@ export const BUSINESS_INFO = {
   /** 고객센터 전화번호 */
   phone: "070-5277-6609",
   /** 고객센터 이메일 */
-  email: "ttottokim2022@gmail.com",
+  email: "lcree2026@gmail.com",
+};
+
+/**
+ * 고객센터 운영시간.
+ * 푸터(SiteFooter)의 고객센터 영역에서 사용한다.
+ * - 평일 10:00 ~ 16:00 (월~금)
+ * - 점심시간 12:00 ~ 13:00
+ * - 주말·공휴일 휴무
+ */
+export const BUSINESS_HOURS = {
+  weekday: { label: "평일", time: "10:00 ~ 16:00", days: "월~금" },
+  lunch: { label: "점심시간", time: "12:00 ~ 13:00" },
+  closedNote: "*주말, 공휴일 휴무",
 };
 
 /** 유료 상품 정보 (결제 화면·환불 규정에서 공통 사용) */

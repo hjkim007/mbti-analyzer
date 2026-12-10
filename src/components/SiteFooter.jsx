@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  BUSINESS_HOURS,
   BUSINESS_INFO,
   FTC_CHECK_URL,
   LEGAL_DOCS,
@@ -11,7 +12,7 @@ import {
  * 값은 `@/lib/business-info` 한 곳에서만 관리한다.
  *
  * 레이아웃: 브랜드 + 약관 링크(상단) → 사업자 정보 그리드(모바일 1열 / 데스크톱 2열)
- * → 고객센터 연락처(누르기 쉬운 칩) → 저작권·사업자정보확인(하단).
+ * → 고객센터 연락처(누르기 쉬운 칩) + 운영시간 → 저작권·사업자정보확인(하단).
  */
 const INFO_ROWS = [
   { label: "상호", value: BUSINESS_INFO.companyName },
@@ -141,6 +142,35 @@ export default function SiteFooter() {
             </a>
           </span>
         </div>
+
+        {/* 고객센터 운영시간 */}
+        <dl className="mt-2.5 flex flex-col gap-0.5 border-l-2 border-[rgba(232,180,120,0.4)] pl-2.5 text-[11.5px] leading-relaxed sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4 sm:gap-y-1">
+          <div className="flex items-baseline gap-2 sm:gap-1.5">
+            <dt className="w-[52px] shrink-0 text-[10.5px] font-medium text-[#7a6a55] sm:w-auto sm:text-[11px]">
+              {BUSINESS_HOURS.weekday.label}
+            </dt>
+            <dd className="font-semibold text-[#4a3a24]">
+              {BUSINESS_HOURS.weekday.time}
+              <span className="ml-1 text-[10.5px] font-normal text-[#8a7a63]">
+                ({BUSINESS_HOURS.weekday.days})
+              </span>
+            </dd>
+          </div>
+          <div className="flex items-baseline gap-2 sm:gap-1.5">
+            <dt className="w-[52px] shrink-0 text-[10.5px] font-medium text-[#7a6a55] sm:w-auto sm:text-[11px]">
+              {BUSINESS_HOURS.lunch.label}
+            </dt>
+            <dd className="font-semibold text-[#4a3a24]">
+              {BUSINESS_HOURS.lunch.time}
+            </dd>
+          </div>
+          <div className="flex items-baseline gap-2 sm:gap-0">
+            <dt className="sr-only">휴무 안내</dt>
+            <dd className="text-[10px] text-[#8a7a63]">
+              {BUSINESS_HOURS.closedNote}
+            </dd>
+          </div>
+        </dl>
 
         {/* 저작권 + 사업자정보확인 */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(200,180,150,0.3)] pt-4">
