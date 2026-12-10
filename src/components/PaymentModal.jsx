@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { FREE_LIMIT } from "@/lib/analysis-tier";
+import { COMPANY_NAME, PRODUCT_INFO } from "@/lib/business-info";
 
-const PRICE = 1900;
+const PRICE = PRODUCT_INFO.price;
 
 export default function PaymentModal({
   isOpen,
@@ -60,6 +62,38 @@ export default function PaymentModal({
           </div>
         </div>
 
+        <p className="mb-4 text-[10.5px] leading-relaxed text-gray-500">
+          결제하면{" "}
+          <Link
+            href="/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-gray-700 underline underline-offset-2"
+          >
+            이용약관
+          </Link>
+          ,{" "}
+          <Link
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-gray-700 underline underline-offset-2"
+          >
+            개인정보처리방침
+          </Link>
+          ,{" "}
+          <Link
+            href="/refund"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-gray-700 underline underline-offset-2"
+          >
+            환불 및 취소 규정
+          </Link>
+          에 동의한 것으로 봅니다. 결제 후 분석이 즉시 시작되며, 결과 화면이
+          표시된 이후에는 청약철회가 제한됩니다.
+        </p>
+
         <div className="space-y-2.5">
           <button
             onClick={onConfirm}
@@ -85,7 +119,7 @@ export default function PaymentModal({
         </div>
 
         <p className="text-xs text-center text-gray-400 mt-3">
-          카드, 카카오페이, 네이버페이 사용 가능
+          신용·체크카드 결제 ({COMPANY_NAME})
         </p>
       </div>
     </div>

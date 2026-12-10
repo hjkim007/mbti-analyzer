@@ -1,4 +1,5 @@
 import "./globals.css";
+import SiteFooter from "@/components/SiteFooter";
 
 /** 서버/클라이언트에서 canonical·OG URL 등 절대 URL 해석을 일치시키기 위함 */
 const rawSite = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -28,7 +29,10 @@ export default function RootLayout({ children }) {
         <link rel="canonical" href={siteUrl} />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </head>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }
