@@ -24,7 +24,7 @@ export const BUSINESS_INFO = {
   /** 사업장 소재지 */
   address: "경상남도 김해시 주촌면 선지로 85, 112동 404호 (김해센텀큐시티)",
   /** 고객센터 전화번호 */
-  phone: "010-8284-7716",
+  phone: "070-5277-6609",
   /** 고객센터 이메일 */
   email: "ttottokim2022@gmail.com",
 };
