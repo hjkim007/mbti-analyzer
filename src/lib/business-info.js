@@ -52,7 +52,8 @@ export const PRODUCT_INFO = {
 /**
  * 사업장 상세 주소(동·호)를 화면에 그대로 표시할지 여부.
  * - true  : 사업자등록증 주소 전체 표시
- * - false : 건물명까지만 표시 (예: "... 선지로 85 (김해센텀큐시티)")
+ * - false : 번지까지만 표시 (예: "경상남도 김해시 주촌면 선지로 85")
+ *   → 상세 동·호와 건물명(괄호)은 표시하지 않는다.
  * 개인사업자의 자택 호수 노출을 피하려면 false 로 바꾸면 된다.
  */
 export const SHOW_DETAIL_ADDRESS = false;
@@ -60,7 +61,10 @@ export const SHOW_DETAIL_ADDRESS = false;
 /** 화면·문서에 표시할 사업장 주소 */
 export function getPublicAddress() {
   if (SHOW_DETAIL_ADDRESS) return BUSINESS_INFO.address;
-  return BUSINESS_INFO.address.replace(/,\s*\d+\s*동\s*\d+\s*호/, "");
+  return BUSINESS_INFO.address
+    .replace(/,\s*\d+\s*동\s*\d+\s*호/, "") // 상세 동·호 제거
+    .replace(/\s*\([^)]*\)\s*$/, "") // 끝의 건물명(괄호) 제거
+    .trim();
 }
 
 /** 법적 고지 문서 목록 — 푸터·문서 하단 이동 링크에 사용 */

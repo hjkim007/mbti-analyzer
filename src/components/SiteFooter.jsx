@@ -115,12 +115,14 @@ export default function SiteFooter() {
               사업자정보확인
             </a>
           </p>
+          {/* 모바일: 신고번호 / 주소를 두 줄로 나누고 구분자 없이 (주소가 한 줄로 떨어지게)
+              데스크톱(sm 이상): 기존처럼 구분자 `|` 와 함께 한 줄 */}
           <p>
             통신판매업신고 {BUSINESS_INFO.mailOrderNumber}
-            <span aria-hidden className={SEP_CLASS}>
+            <span aria-hidden className="mx-1.5 hidden text-[#d3c4ad] sm:inline">
               |
             </span>
-            {getPublicAddress()}
+            <span className="block sm:inline">{getPublicAddress()}</span>
           </p>
           <p className="text-[#a3927b]">
             © {new Date().getFullYear()} {BUSINESS_INFO.companyName}. All rights
