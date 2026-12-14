@@ -1,5 +1,6 @@
 import { readFileSync } from "fs";
 import { join } from "path";
+import { COMPACT_SKILL_PROMPT } from "@/lib/prompts/skill-compact";
 import { ANALYSIS_MODE } from "./analysis-tier";
 import { getRelationshipLabel } from "@/constants/mbti-data";
 import { formatBehaviorAnswers } from "@/lib/format-behavior-answers";
@@ -105,7 +106,8 @@ function getCompactSkillPrompt() {
     cachedCompactSkillPrompt = "";
   }
   if (!cachedCompactSkillPrompt.trim()) {
-    cachedCompactSkillPrompt = INLINE_SKILL_FALLBACK;
+    // 런타임 fs 읽기가 안 되는 환경(예: Cloudflare Workers)에서는 빌드 시 번들된 사본을 사용
+    cachedCompactSkillPrompt = COMPACT_SKILL_PROMPT.trim() || INLINE_SKILL_FALLBACK;
   }
   return cachedCompactSkillPrompt;
 }
