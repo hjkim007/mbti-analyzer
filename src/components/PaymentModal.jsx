@@ -19,7 +19,7 @@ export default function PaymentModal({
 
   const title = "프리미엄 리포트 결제";
   const desc = isDeepTab
-    ? "Premium(최대 10장, 메모 선택) 풀 리포트는 회당 결제 후 진행돼요"
+    ? "Premium(캡처 최대 5장, 메모 선택) 풀 리포트는 회당 결제 후 진행돼요"
     : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. Premium 리포트를 위해 결제해 주세요`;
 
   return (

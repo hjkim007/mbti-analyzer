@@ -41,18 +41,34 @@ export default function TierPickScreen({
           className="text-[1.65rem] font-extrabold leading-snug mb-3"
           style={{ color: "var(--mbti-warm-text)" }}
         >
-          말투로 MBTI를
+          그 사람 카톡 말투에
           <br />
-          읽어드릴게요
+          속마음이 다 보인다고?
         </h1>
         <p
           className="text-sm leading-relaxed max-w-[20rem] mx-auto"
           style={{ color: "var(--mbti-warm-text-muted)" }}
         >
-          먼저 분석 방식을 골라주세요.
+          어장인지, 그냥 말수가 적은 건지 —
           <br />
-          다음 화면에서 대화 캡처를 올리게 됩니다.
+          대화 여러 장으로 흐름까지 읽어드려요.
         </p>
+
+        <div className="flex justify-center gap-2 mt-4 flex-wrap">
+          {["💘 호감 vs 예의", "💬 답장 텐션", "🎯 공략 치트키"].map((t) => (
+            <span
+              key={t}
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-full border"
+              style={{
+                background: "rgba(255,255,255,0.7)",
+                borderColor: "rgba(232,120,10,0.16)",
+                color: "var(--mbti-warm-text-body)",
+              }}
+            >
+              {t}
+            </span>
+          ))}
+        </div>
       </div>
 
       <div className="flex flex-col gap-4 max-w-md mx-auto">
@@ -71,14 +87,15 @@ export default function TierPickScreen({
                 className="font-bold text-base mb-1"
                 style={{ color: "var(--mbti-warm-text)" }}
               >
-                기본 테스트 (무료)
+                빠른 속마음 추정 (무료)
               </p>
               <p
                 className="text-xs leading-relaxed flex-1"
                 style={{ color: "var(--mbti-warm-text-body)" }}
               >
-                캡처 이미지만으로 MBTI 방향을 빠르게 추정해요. 관계·문항 입력은
-                없어요.
+                캡처 1장 맛보기로 MBTI 방향과
+                <br />
+                눈에 띄는 신호 하나를 짚어요.
               </p>
               <div className="mt-2 min-h-[1.75rem] flex items-end">
                 <span
@@ -112,14 +129,17 @@ export default function TierPickScreen({
                 className="font-bold text-base mb-1"
                 style={{ color: "var(--mbti-warm-text)" }}
               >
-                프리미엄 테스트 (유료)
+                프리미엄 속마음 리포트 (유료)
               </p>
               <p
                 className="text-xs leading-relaxed flex-1"
                 style={{ color: "var(--mbti-warm-text-body)" }}
               >
-                캡처 → 관계 → 관찰 문항 → 입력 확인 순으로 진행하고, 결제 후
-                풀 리포트를 받아요.
+                카톡 여러 장(최대 5장)
+                <br />
+                흐름·답장 텐션·호감 신호
+                <br />
+                읽고 공략법까지 정리해요
               </p>
               <div className="mt-2 min-h-[1.75rem] flex items-end">
                 <span

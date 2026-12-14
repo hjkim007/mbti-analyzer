@@ -16,11 +16,11 @@ export function getLoadingSteps(
   const premium = mode === ANALYSIS_MODE.PREMIUM;
 
   const steps = [
-    "1차 판단 · 캡처 확인 중",
+    "캡처 읽는 중",
     premium
-      ? "대화·프로필 신호로 근거 추출"
-      : "말투 패턴으로 빠른 추정",
-    premium ? "프리미엄 리포트 정리" : "결과 카드 만들기",
+      ? "대화 속 근거 문장 뽑는 중"
+      : "말투·답장 텀 훑는 중",
+    premium ? "속마음 리포트 쓰는 중" : "호감 신호 정리 중",
   ];
 
   const icons = ["🔍", premium ? "✨" : "🧠", "📋"];

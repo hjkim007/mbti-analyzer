@@ -75,16 +75,19 @@ export default function FreeInputPanel({
           className="text-2xl font-extrabold leading-snug mb-3"
           style={{ color: "var(--mbti-warm-text)" }}
         >
-          카카오톡 대화 캡처를
+          그 사람과의
           <br />
-          올려주세요
+          카톡 캡처를 올려주세요
         </h2>
         <p
           className="text-sm mb-5 leading-relaxed"
           style={{ color: "var(--mbti-warm-text-muted)" }}
         >
-          무료 빠른 추정은 캡처만으로 진행돼요. 최대 {MAX_IMAGES_FREE}장까지
-          올릴 수 있어요.
+          무료 맛보기는 캡처 1장으로 진행돼요.
+          <br />
+          여러 장으로 흐름·답장 텐션까지 보려면
+          <br />
+          프리미엄(최대 5장)에서 확인할 수 있어요.
         </p>
         <UploadCard
           images={images}
@@ -93,7 +96,7 @@ export default function FreeInputPanel({
           onRemoveImage={onRemoveImage}
           onTargetNameChange={onTargetNameChange}
           maxImages={maxImages}
-          tierHint="추가 텍스트·문항 없이 빠르게"
+          tierHint="캡처만으로 1분 추정"
         />
         <AnalyzeButton
           canAnalyze={canAnalyze}

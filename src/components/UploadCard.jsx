@@ -26,9 +26,9 @@ export default function UploadCard({
     <GlassCard animate delay={2} className="mb-4">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h2 className="font-extrabold text-gray-900 text-sm">캡처 업로드</h2>
+          <h2 className="font-extrabold text-gray-900 text-sm">카톡 캡처 업로드</h2>
           <p className="text-xs text-gray-400 mt-0.5">
-            최대 {maxImages}장까지 올릴 수 있어요
+            {maxImages === 1 ? "1장만 올릴 수 있어요" : `최대 ${maxImages}장까지 올릴 수 있어요`}
             {tierHint ? ` · ${tierHint}` : ""}
           </p>
         </div>
@@ -45,7 +45,7 @@ export default function UploadCard({
       {/* 이름 입력 */}
       <div className="mb-3">
         <p className="text-xs font-bold text-gray-500 mb-0.5 flex items-center gap-1">
-          👤 분석할 상대방 이름
+          👤 분석할 그 사람 이름
           <span className="text-xs font-normal text-gray-400 bg-white/50 px-1.5 py-0.5 rounded-full">
             단체톡 필수
           </span>
@@ -123,7 +123,7 @@ export default function UploadCard({
               📁
             </div>
             <p className="font-bold text-gray-800 text-sm mb-1">
-              여기에 캡처를 올려주세요
+              그 사람과의 대화 캡처를 여기에
             </p>
             <p className="text-gray-400 text-xs mb-4">
               클릭하거나 파일을 끌어다 놓으세요
@@ -229,7 +229,7 @@ export default function UploadCard({
           <p className="text-xs text-green-700 font-medium text-center">
             ✅ 업로드 완료!{" "}
             <span className="text-gray-500">
-              프로필 캡처도 추가하면 더 정확한 분석이 가능해요 👤
+              프로필 사진까지 있으면 그 사람 분위기까지 같이 읽어요 👤
             </span>
           </p>
         )}

@@ -6,9 +6,9 @@ const rawSite = process.env.NEXT_PUBLIC_SITE_URL?.trim();
 const siteUrl =
   rawSite && /^https?:\/\//i.test(rawSite) ? rawSite : "http://localhost:3000";
 
-const docTitle = "카톡 MBTI 스캐너 — 말투로 MBTI를 읽어드릴게요";
+const docTitle = "카톡 MBTI 스캐너 — 그 사람 속마음, 말투에 다 있어요";
 const docDescription =
-  "카카오톡 대화 캡처와 프로필 사진을 AI가 분석하여 MBTI를 추론합니다.";
+  "그 사람과의 카카오톡 캡처를 여러 장 올리면, 흐름과 답장 텐션으로 호감 신호를 읽어드려요. 어장인지, 원래 말수가 적은 건지 — 말투·이모티콘·연락 패턴까지 짚어드립니다.";
 
 /**
  * `export const metadata`만으로도 Next가 MetadataTree를 쓰지만, 스트리밍 메타 여부는

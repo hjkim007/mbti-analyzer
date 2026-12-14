@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import GlassCard from "./GlassCard";
 import ReadableBlock from "./ReadableBlock";
 import { getMbtiMeta } from "@/constants/mbti-data";
+import { PRODUCT_INFO } from "@/lib/business-info";
 import {
   ANALYSIS_MODE,
   normalizeAnalysisMode,
@@ -338,29 +339,18 @@ export default function ResultScreen({
   /** 근거 우선 레이아웃: 유력 후보 아코디언 펼침 시 함께 노출 (후보 행이 없을 때는 단독 표시) */
   const candidateSectionExtras = (
     <>
-      {isPremium && (oneLineConclusion?.trim() || title) && (
-        <div className="rounded-xl p-3 text-center bg-white/30 border border-white/50">
-          <p className="text-[10px] font-bold text-gray-500 mb-0.5">
-            한 줄 결론
-          </p>
-          <p className="text-sm font-extrabold text-gray-900">
-            {oneLineConclusion?.trim() || `${mbtiType} / ${title}`}
-          </p>
-        </div>
-      )}
       {showAnalysisAboutBlock && (
         <div className="rounded-2xl p-4 bg-gray-100/80 border border-gray-200/80">
           <p className="text-sm font-bold text-gray-800 mb-2">
             분석에 대한 설명
           </p>
           <p className="text-sm text-gray-600 mb-3 leading-relaxed">
-            이 분석은{" "}
-            <mark className="hl-mark">제한된 데이터</mark>를 기반으로 한
-            추정이에요. 아래에서는{" "}
-            <span className="font-bold text-gray-800">1~3순위 후보</span>가
-            왜 이렇게 제시되었는지와,{" "}
-            <span className="font-bold text-gray-800">해석 시 한계</span>를
-            함께 안내합니다.
+            이 분석은 캡처 몇 장으로 세운{" "}
+            <mark className="hl-mark">추정</mark>이에요. 아래에서{" "}
+            <span className="font-bold text-gray-800">1~3순위 후보</span>가 왜
+            이렇게 나왔는지,{" "}
+            <span className="font-bold text-gray-800">어디까지 믿으면 되는지</span>
+            를 같이 적어둘게요.
           </p>
           {analysisExplanationText.length > 0 && (
             <div className="mb-4">
@@ -499,6 +489,167 @@ export default function ResultScreen({
                 ? "대화 + 프로필 종합"
                 : "추가 정보 반영"}
           </span>
+        </div>
+      )}
+
+      {/* 최상단 요약 카드 — 프리미엄: 공유용 / 무료: 잠금(결제) 훅 */}
+      {isPremium ? (
+        <div
+          className="anim-slide-up mb-4 rounded-[1.4rem] p-5 relative overflow-hidden"
+          style={{
+            background:
+              "linear-gradient(150deg,#FFF8E1 0%,#FFE9A8 45%,#FFD9C7 100%)",
+            border: "1px solid rgba(232,120,10,0.18)",
+            boxShadow: "0 10px 30px rgba(232,120,10,0.14)",
+          }}
+        >
+          <div
+            className="flex items-center justify-between text-[10px] font-bold tracking-wide"
+            style={{ color: "#8a6a2f" }}
+          >
+            <span>💬 카톡 말투 리포트</span>
+            <span>
+              {targetName?.trim()
+                ? `${targetName} · ${mbtiType}`
+                : mbtiType}
+            </span>
+          </div>
+          <p className="mt-3 text-[11px] font-bold" style={{ color: "#8a6a2f" }}>
+            이 사람, 한 줄로 말하면
+          </p>
+          <p className="mt-1 text-[17px] font-extrabold leading-snug text-gray-900">
+            {oneLineConclusion?.trim() || `${mbtiType} / ${title}`}
+          </p>
+          <div className="mt-4 flex items-end gap-2 flex-wrap">
+            <span className="text-2xl leading-none">{emoji}</span>
+            <span
+              className="text-[1.6rem] font-black tracking-widest leading-none"
+              style={{ color }}
+            >
+              {normalizeMbtiCode(mbtiType) || mbtiType}
+            </span>
+            <span className="text-[11px] font-bold text-gray-600 pb-0.5">
+              {title}
+            </span>
+            <span className="ml-auto text-[10px] font-bold text-gray-500 pb-0.5">
+              확신도 {displayConf}% · {levelKo}
+            </span>
+          </div>
+          {tags && tags.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {tags.slice(0, 4).map((tag) => (
+                <span
+                  key={tag}
+                  className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                  style={{ background: "rgba(255,255,255,0.75)", color: "#7a5a1e" }}
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <p
+            className="mt-3 text-[9px] font-semibold text-right"
+            style={{ color: "#a98d4f" }}
+          >
+            카톡 MBTI 스캐너 · 캡처해서 보내도 좋아요
+          </p>
+        </div>
+      ) : (
+        <div
+          className="anim-slide-up mb-4 rounded-[1.4rem] p-5"
+          style={{
+            background: "rgba(255,255,255,0.78)",
+            border: "1px solid rgba(232,120,10,0.18)",
+            boxShadow: "0 8px 24px rgba(232,120,10,0.10)",
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-lg">💘</span>
+            <p className="text-sm font-extrabold text-gray-900">
+              이 사람 속마음, 3가지만 열면 끝나요
+            </p>
+          </div>
+          <div className="mt-3 flex items-end gap-2 flex-wrap">
+            <span className="text-2xl leading-none">{emoji}</span>
+            <span
+              className="text-[1.5rem] font-black tracking-widest leading-none"
+              style={{ color }}
+            >
+              {normalizeMbtiCode(mbtiType) || mbtiType}
+            </span>
+            <span className="text-[11px] font-bold text-gray-600 pb-0.5">
+              {title}
+            </span>
+            <span className="ml-auto text-[10px] font-bold text-gray-500 pb-0.5">
+              무료 추정 {displayConf}%
+            </span>
+          </div>
+          <ul className="mt-4 space-y-2.5">
+            {[
+              {
+                icon: "💘",
+                label: "이 사람, 호감일까 예의일까",
+                sample: "답장 텀과 먼저 연락한 쪽으로 보면 이 사람은…",
+              },
+              {
+                icon: "💬",
+                label: "답장이 짧은 진짜 이유",
+                sample: "온도가 낮아서인지, 원래 그런 타입인지 갈려요…",
+              },
+              {
+                icon: "🎯",
+                label: "이 유형에게 통하는 말투",
+                sample: "그대로 복사해 보낼 수 있는 예시 3개…",
+              },
+            ].map((row) => (
+              <li
+                key={row.label}
+                className="flex items-center gap-2 rounded-xl px-3 py-2"
+                style={{
+                  background: "rgba(255,251,235,0.9)",
+                  border: "1px solid rgba(232,120,10,0.10)",
+                }}
+              >
+                <span className="text-sm shrink-0" aria-hidden>
+                  {row.icon}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-gray-800">{row.label}</p>
+                  <p
+                    className="text-[11px] text-gray-500 truncate select-none"
+                    style={{ filter: "blur(4px)" }}
+                    aria-hidden
+                  >
+                    {row.sample}
+                  </p>
+                </div>
+                <span
+                  className="text-[9px] font-bold shrink-0 px-1.5 py-0.5 rounded-full"
+                  style={{ background: "rgba(232,120,10,0.12)", color: "#9a6a12" }}
+                  aria-hidden
+                >
+                  잠금
+                </span>
+              </li>
+            ))}
+          </ul>
+          {typeof onGoPremium === "function" && (
+            <button
+              type="button"
+              onClick={onGoPremium}
+              className="mt-4 w-full py-3.5 rounded-2xl font-extrabold text-sm text-gray-900 active:scale-[0.99] transition-transform"
+              style={{
+                background: "linear-gradient(135deg,#FEE500,#FFD000)",
+                boxShadow: "0 6px 20px rgba(254,229,0,0.45)",
+              }}
+            >
+              💘 잠긴 3가지 열기 · ₩{PRODUCT_INFO.price.toLocaleString()}
+            </button>
+          )}
+          <p className="mt-2 text-[10px] text-center text-gray-500">
+            카톡 여러 장(최대 5장)으로 흐름까지 보면 판정이 훨씬 또렷해져요
+          </p>
         </div>
       )}
 
@@ -1832,15 +1983,18 @@ export default function ResultScreen({
           className="flex-1 py-4 rounded-2xl font-bold text-gray-900 active:scale-95 transition-transform text-sm shadow-lg"
           style={{ background: "#FEE500" }}
           onClick={() => {
+            const shareLine = oneLineConclusion?.trim()
+              ? `${targetName || "이 사람"}은 ${mbtiType}. "${oneLineConclusion.trim()}"`
+              : `${targetName || "이 사람"}의 MBTI는 ${mbtiType} (${title})!`;
             if (navigator.share) {
               navigator.share({
                 title: `${mbtiType} — 카톡 MBTI 스캐너`,
-                text: `${targetName || "이 사람"}의 MBTI는 ${mbtiType} (${title})!`,
+                text: `${shareLine} — 카톡 MBTI 스캐너`,
                 url: window.location.href,
               }).catch(() => {});
             } else {
               navigator.clipboard.writeText(
-                `${targetName || "이 사람"}의 MBTI는 ${mbtiType} (${title})! — 카톡 MBTI 스캐너`,
+                `${shareLine} — 카톡 MBTI 스캐너`,
               );
               alert("결과가 클립보드에 복사되었어요!");
             }
@@ -1862,20 +2016,20 @@ export default function ResultScreen({
             }}
           >
             <p className="text-sm font-extrabold text-gray-900 mb-2 leading-snug">
-              무료 테스트는 캡처 최대 3장만으로 보는{" "}
-              <span className="text-amber-900">압축 추정</span>이라, 방금 결과가
-              실제 성향과 다를 수 있어요.
+              무료는 캡처 1장{" "}
+              <span className="text-amber-900">맛보기</span>예요. "호감인지
+              예의인지"는 여러 장의 흐름을 봐야 갈려요.
             </p>
             <p className="text-sm text-gray-800 leading-relaxed mb-2">
-              Premium은 카드 개수가 아니라{" "}
+              프리미엄은{" "}
               <span className="font-bold text-purple-900">
-                대화 근거·유형 비교·관계 실전 해석의 깊이
+                답장 텐션·호감 신호·이 사람 공략법
               </span>
-              가 달라요. (캡처 최대 10장 · 메모 선택)
+              까지, 카톡 여러 장(최대 5장) 기준으로 한 번에 정리해 드려요.
             </p>
             <p className="text-[11px] text-gray-600 leading-relaxed">
-              아래 버튼을 누르면 프리미엄 탭으로 이동한 뒤 결제하고 심층 리포트를
-              받을 수 있어요.
+              아래 버튼을 누르면 프리미엄 탭으로 이동한 뒤 결제하고 리포트를 받을 수
+              있어요.
             </p>
           </div>
           <button
@@ -1887,11 +2041,10 @@ export default function ResultScreen({
                 "linear-gradient(135deg, rgba(162,155,254,0.45), rgba(167,139,250,0.28))",
             }}
           >
-            💎 Premium 리포트로 이어가기
+            💘 이 사람 속마음까지 보기 (프리미엄)
           </button>
           <p className="text-[11px] text-center text-gray-400 mt-2.5 px-1">
-            축별 대화 근거 3개+, 비슷한 유형 비교, 실전 소통 가이드는 Premium에서
-            열려요
+            답장 텐션·호감 신호·공략 치트키는 프리미엄에서 열려요
           </p>
         </div>
       )}

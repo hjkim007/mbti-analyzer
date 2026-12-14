@@ -6,7 +6,7 @@
 export default function AnalysisTabs({ value, onChange, simpleRemaining }) {
   const tabs = [
     { id: "free", label: "Free · 빠른 추정", hint: "캡처 3장까지" },
-    { id: "premium", label: "Premium · 리포트", hint: "최대 10장 · 메모 선택" },
+    { id: "premium", label: "Premium · 리포트", hint: "최대 5장 · 메모 선택" },
   ];
 
   return (

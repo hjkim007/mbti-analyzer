@@ -162,17 +162,17 @@ export default function PremiumInputWizard({
               className="text-2xl font-extrabold leading-snug mb-3"
               style={{ color: "var(--mbti-warm-text)" }}
             >
-              카카오톡 대화 캡처를
+              그 사람과의
               <br />
-              올려주세요
+              카톡 캡처를 올려주세요
             </h2>
             <p
               className="text-sm mb-5 leading-relaxed"
               style={{ color: "var(--mbti-warm-text-muted)" }}
             >
-              분석할 상대방과의 대화 스크린샷이에요.
+              분석할 상대와의 대화 스크린샷이에요.
               <br />
-              많을수록 정확도가 올라가요 (최대 {maxImages}장).
+              여러 장 쌓일수록 흐름과 답장 텐션이 또렷해져요 (최대 {maxImages}장).
             </p>
             <UploadCard
               images={images}
@@ -195,13 +195,13 @@ export default function PremiumInputWizard({
             >
               이 사람과
               <br />
-              어떤 관계인가요?
+              어떤 사이인가요?
             </h2>
             <p
               className="text-sm mb-6 leading-relaxed"
               style={{ color: "var(--mbti-warm-text-muted)" }}
             >
-              관계에 따라 분석 기준이 달라져요
+              썸인지 친구인지에 따라, 같은 말투도 다르게 읽혀요
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               {RELATIONSHIP_OPTIONS.map((opt) => {
@@ -349,15 +349,16 @@ export default function PremiumInputWizard({
               className="text-2xl font-extrabold leading-snug mb-3"
               style={{ color: "var(--mbti-warm-text)" }}
             >
-              입력을 확인하고
+              거의 다 왔어요
               <br />
-              분석을 시작할게요
+              이대로 분석할까요?
             </h2>
             <p
               className="text-sm mb-5 leading-relaxed"
               style={{ color: "var(--mbti-warm-text-muted)" }}
             >
-              추가로 알려주실 내용이 있으면 적어주세요. (선택)
+              캡처에 안 담긴 분위기가 있으면 한 줄만 적어주세요. 없으면 그냥
+              분석 시작해도 돼요. (선택)
             </p>
             <div
               className="mbti-warm-card p-4 mb-4"
@@ -378,7 +379,7 @@ export default function PremiumInputWizard({
               <textarea
                 value={memo}
                 onChange={(e) => onMemoChange(e.target.value.slice(0, 300))}
-                placeholder="대화만으로는 드러나지 않는 관찰을 짧게 적어주세요"
+                placeholder="예) 단톡방에선 말 많은데, 1:1로만 하면 조용해져요"
                 rows={3}
                 className="w-full text-sm rounded-2xl p-3.5 resize-none bg-white/70"
                 style={{

@@ -122,7 +122,7 @@ export async function POST(request) {
     const memoTrim =
       mode === ANALYSIS_MODE.FREE ? "" : (memo || "").trim();
 
-    /** 프리미엄: 업로드 10장이어도 API는 대표 N장만 사용 (토큰·지연 절감) */
+    /** 프리미엄: 업로드 상한(5장) 중 대표 N장만 API로 전송 (토큰·지연 절감) */
     let imagesForGemini = images || [];
     if (mode === ANALYSIS_MODE.PREMIUM && imagesForGemini.length > 0) {
       imagesForGemini = selectImagesForApi(

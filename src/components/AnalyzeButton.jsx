@@ -28,11 +28,11 @@ export default function AnalyzeButton({
     if (isLoading) return "확인 중...";
     if (isDeepTab) {
       if (imageCount < 1) return "캡처를 1장 이상 올려주세요";
-      return "프리미엄 MBTI 리포트 요청 (결제)";
+      return "프리미엄 속마음 리포트 요청 (결제)";
     }
-    if (isMulti && hasMemo) return "종합 MBTI 분석 요청";
-    if (isMulti) return `캡처 ${imageCount}장으로 MBTI 분석 요청`;
-    return "빠른 MBTI 추정 요청";
+    if (isMulti && hasMemo) return "종합 속마음 분석 요청";
+    if (isMulti) return `캡처 ${imageCount}장으로 속마음 훑어보기`;
+    return "속마음 빠르게 훑어보기";
   })();
 
   const useWarmCta =
@@ -149,7 +149,7 @@ export default function AnalyzeButton({
             : freeNeedsPay
               ? `프리미엄으로 전환 후 결제 ₩${PRICE.toLocaleString()}`
               : freeCount
-                ? `무료 빠른 추정 ${Math.max(0, FREE_LIMIT - used)}회 남음 · 약 5~15초`
+                ? `무료 속마음 추정 ${Math.max(0, FREE_LIMIT - used)}회 남음 · 약 5~15초`
                 : "약 5~15초 내에 결과를 드릴게요"}
         </p>
       )}

@@ -232,10 +232,10 @@ export function normalizeGeminiAnalysisResult(raw, opts = {}) {
     if (!merged.lockedPreview?.labels) {
       merged.lockedPreview = {
         labels: [
-          "4축마다 대화 근거 · 해석",
+          "이 사람, 호감일까 예의일까 판정",
+          "답장이 짧은 진짜 이유(답장 텐션 해부)",
+          "이 유형에게 바로 통하는 말투 3개",
           "1·2·3순위 유형 비교와 선택 이유",
-          "관계·갈등·연락 스타일 실전 해석",
-          "실전 소통 팁 · 오판 가능성 안내",
         ],
       };
     }

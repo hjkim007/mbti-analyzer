@@ -12,20 +12,20 @@ export default function HeroSection() {
         </div>
       </div>
       <h1 className="text-2xl font-extrabold text-gray-900 leading-tight mb-2">
-        말투로 MBTI를
+        그 사람 카톡 말투에
         <br />
-        읽어드릴게요
+        속마음이 다 보인다고?
       </h1>
       <p className="text-gray-500 text-sm leading-relaxed">
-        카톡 대화 캡처를 올려주세요
+        어장인지, 그냥 말수가 적은 건지 — 대화 여러 장이면 흐름까지 보여요
         <br />
         <span className="text-gray-400 text-xs">
-          프로필 캡처는 선택사항이지만, 함께 올리면 더 정확한 분석이 가능해요
+          무료는 1장 맛보기 · 정밀 분석은 최대 5장
         </span>
       </p>
 
       <div className="flex justify-center gap-2 mt-5 flex-wrap anim-slide-up delay-1">
-        {["🔍 말투 분석", "📸 프로필 분석", "🧠 MBTI 유추"].map((t) => (
+        {["💘 호감 vs 예의", "💬 답장 텐션", "🎯 공략 치트키"].map((t) => (
           <span
             key={t}
             className="text-xs glass-subtle text-gray-600 px-3 py-1.5 rounded-full font-medium"
