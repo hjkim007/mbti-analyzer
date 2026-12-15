@@ -7,6 +7,10 @@
  * ③ 카드와 32px 간격의 옐로 CTA 1개 + 회색 안내 1줄
  * 중간이 텅 비지 않도록 카드와 여백을 잡고, 모바일 뷰포트 안에서 블록 전체를 세로 중앙 정렬한다.
  *
+ * '귀여운 둥근 폰트'(글자체만 교체, 레이아웃·여백 그대로):
+ *   · 제목 → Cafe24 써라운드, 본문·말풍선·결과바·CTA → 나눔스퀘어라운드
+ *   · 폰트는 globals.css의 .tier-cute / .mbti-kakao-shell 스코프에서만 적용 (입력·결과 화면 무영향)
+ *
  * '귀여움 한 끗'(레이아웃·여백은 그대로, 디테일만):
  *   · 상대 말풍선 옆 동글동글 미니 아바타(자체 제작 SVG 얼굴)
  *   · 말풍선마다 작은 카톡 꼬리(curved tail)
@@ -162,11 +166,11 @@ function MagnifierHeart() {
 
 export default function TierPickScreen({ onPickFree }) {
   return (
-    <div className="relative z-10 flex min-h-[calc(100dvh-4rem)] flex-col justify-center pt-1 pb-2 mbti-warm-fade-in">
+    <div className="tier-cute relative z-10 flex min-h-[calc(100dvh-4rem)] flex-col justify-center pt-1 pb-2 mbti-warm-fade-in">
       {/* ① 헤드라인 */}
       <div className="mb-9">
         <h1
-          className="text-[2.1rem] font-extrabold leading-[1.36] tracking-[-0.04em] break-keep"
+          className="text-[2.1rem] font-extrabold leading-[1.36] tracking-[-0.02em] break-keep"
           style={{ color: "#191919" }}
         >
           <span className="block">카톡 대화 몇 장으로</span>

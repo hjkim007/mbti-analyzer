@@ -144,6 +144,76 @@ textarea:focus, input:focus { outline: none; }
   color: #191919;
 }
 
+/* ─── 첫 화면 전용 둥근 한글 폰트 ───
+ * 제목: Cafe24 써라운드(동글동글·통통 튀는 디스플레이) / 본문·말풍선·결과바·CTA·배지: 나눔스퀘어라운드(가독성 좋은 둥근 고딕)
+ * self-host(public/fonts) 우선, 실패 시 눈누 jsDelivr CDN 폴백. 입력·결과 화면에는 영향 없음(.tier-cute / .mbti-kakao-shell 스코프).
+ */
+@font-face {
+  font-family: "Cafe24 Ssurround";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src:
+    url("/fonts/Cafe24Ssurround.woff2") format("woff2"),
+    url("/fonts/Cafe24Ssurround.woff") format("woff"),
+    url("https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "NanumSquareRound";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url("/fonts/NanumSquareRound-R.woff2") format("woff2"),
+    url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff2")
+      format("woff2");
+}
+
+@font-face {
+  font-family: "NanumSquareRound";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url("/fonts/NanumSquareRound-B.woff2") format("woff2"),
+    url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff2")
+      format("woff2");
+}
+
+@font-face {
+  font-family: "NanumSquareRound";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src:
+    url("/fonts/NanumSquareRound-EB.woff2") format("woff2"),
+    url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2")
+      format("woff2");
+}
+
+/* 첫 화면(TierPickScreen) + 첫 화면 헤더에만 적용되는 폰트 스코프.
+ * .mbti-kakao-shell 은 isPickTierLanding(첫 화면)에서만 붙는다 → 입력·결과·약관 화면 무영향. */
+.tier-cute,
+.mbti-kakao-shell {
+  --tier-head-font: "Cafe24 Ssurround", "NanumSquareRound", "Pretendard",
+    "Apple SD Gothic Neo", sans-serif;
+  --tier-body-font: "NanumSquareRound", "Pretendard", "Apple SD Gothic Neo",
+    sans-serif;
+  font-family: var(--tier-body-font);
+}
+
+.tier-cute :where(h1),
+.mbti-kakao-shell :where(h1) {
+  font-family: var(--tier-head-font);
+}
+
+.tier-cute :where(p, span, button),
+.mbti-kakao-shell :where(p, span, button) {
+  font-family: inherit;
+}
+
 /* v5 스타일 플로우 배경 (티어 선택·프리미엄 마법사) */
 .mbti-warm-shell {
   position: relative;

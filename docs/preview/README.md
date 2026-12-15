@@ -168,3 +168,14 @@ npm run dev -- -p 3123
   - `04_input_step2_background`, `05_input_step3_behavior`
   - `06_input_step4_story_issues(_empty/_full)` — 두 칸 + 예시 칩
   - `07_free_result_top` — 무료 페이월(온도 → 잠금 4종)
+
+## 8. 2026-12-16 첫 화면 귀여운 둥근 폰트 (제목·본문 모두 교체)
+- 제목(`h1`) → **Cafe24 써라운드**, 그 외(헤더 브랜드·부제·말풍선·결과바·온도·CTA·배지·안내문) → **나눔스퀘어라운드**
+- 폰트 파일은 `public/fonts/`에 self-host(woff2): `Cafe24Ssurround.woff2`(202KB, CDN 폴백 woff 포함)·`NanumSquareRound-R/B/EB.woff2`(각 ~230KB). 실패 시 눈누 jsDelivr·네이버 한글 CDN으로 폴백.
+- 적용 스코프: `globals.css`의 `.tier-cute`(= `TierPickScreen` 루트) + `.mbti-kakao-shell`(첫 화면에서만 붙는 셸 클래스, 헤더 포함). `--tier-head-font` / `--tier-body-font` 변수로 관리 → 입력·결과·약관 화면은 기존 Pretendard 그대로.
+- 제목 `letter-spacing` -0.04em → **-0.02em**(둥근 폰트는 좁히면 획이 붙어 보임). 크기·줄간격·여백은 그대로.
+- 검증(Playwright 390×844 @2x, `downloads/crush-v3/01_landing_mobile_390.png` 덮어쓰기 + `read_file` 육안 확인)
+  - Chrome CDP `CSS.getPlatformFontsForNode`: `h1`=Cafe24 Ssurround(14자) / 부제·말풍선2·결과바·온도·CTA·브랜드·배지·안내문=NanumSquareRound, 폴백·시스템 폰트 0건.
+  - 360/390/430 모두 헤드라인 **2줄 유지**, 가로 넘침 없음, 카드→CTA 32px 유지.
+  - CTA 클릭 후 Step 1 화면은 Pretendard 유지(`.mbti-kakao-shell` 없음) 확인.
+- 비교 시안(같은 날): Cafe24 제목 / 나눔스퀘어라운드 EB 제목 / SUITE 제목·본문 / Cafe24 CTA 4종을 Playwright로 촬영해 비교 후 위 조합 확정.

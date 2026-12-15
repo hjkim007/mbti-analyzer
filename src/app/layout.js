@@ -28,6 +28,14 @@ export default function RootLayout({ children }) {
         <meta property="og:type" content="website" />
         <link rel="canonical" href={siteUrl} />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        {/* 첫 화면 제목 폰트(Cafe24 써라운드) — 폰트 교체 깜빡임 최소화 */}
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href="/fonts/Cafe24Ssurround.woff2"
+          crossOrigin="anonymous"
+        />
       </head>
       <body suppressHydrationWarning>
         {children}
