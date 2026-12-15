@@ -109,6 +109,24 @@ body {
   transform-origin: 50% 60%;
 }
 
+/* 첫 화면 두근 하트 스티커 — 아주 천천히 두근두근 */
+@keyframes heart-beat {
+  0%, 100% { transform: rotate(-7deg) scale(1); }
+  12% { transform: rotate(-7deg) scale(1.06); }
+  24% { transform: rotate(-7deg) scale(1); }
+  36% { transform: rotate(-7deg) scale(1.045); }
+  48% { transform: rotate(-7deg) scale(1); }
+}
+
+.anim-heart-beat {
+  animation: heart-beat 2.8s ease-in-out infinite;
+  transform-origin: 50% 62%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-heart-beat { animation: none; }
+}
+
 .delay-1 { animation-delay: 0.08s; opacity: 0; }
 .delay-2 { animation-delay: 0.18s; opacity: 0; }
 .delay-3 { animation-delay: 0.30s; opacity: 0; }
