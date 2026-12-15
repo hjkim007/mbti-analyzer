@@ -118,6 +118,14 @@ body {
 
 textarea:focus, input:focus { outline: none; }
 
+/* 첫 화면 — 심플 카카오 스타일: 순백 배경 */
+.mbti-kakao-shell {
+  position: relative;
+  min-height: 100vh;
+  background: #ffffff;
+  color: #191919;
+}
+
 /* v5 스타일 플로우 배경 (티어 선택·프리미엄 마법사) */
 .mbti-warm-shell {
   position: relative;

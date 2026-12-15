@@ -298,6 +298,10 @@ export default function HomeContent() {
     analysis.flowPhase === "input" &&
     (analysis.stage === "main" || analysis.stage === "payment");
 
+  /** 첫 화면(티어 선택)은 심플 카카오 스타일 — 순백 배경 */
+  const isPickTierLanding =
+    analysis.stage === "main" && analysis.flowPhase === "pickTier";
+
   const useWarmShell =
     analysis.stage === "main" ||
     analysis.stage === "result" ||
@@ -310,10 +314,18 @@ export default function HomeContent() {
   return (
     <div
       className={
-        useWarmShell ? "min-h-screen mbti-warm-shell" : "min-h-screen"
+        isPickTierLanding
+          ? "min-h-screen mbti-kakao-shell"
+          : useWarmShell
+            ? "min-h-screen mbti-warm-shell"
+            : "min-h-screen"
       }
     >
-      <Header freeRemaining={freeRemaining} onGoHome={analysis.reset} />
+      <Header
+        freeRemaining={freeRemaining}
+        onGoHome={analysis.reset}
+        showFreeBadge={isPickTierLanding}
+      />
 
       <main className="max-w-lg mx-auto px-4 pb-24 relative">
         {isDevModeClient() && (
@@ -365,10 +377,7 @@ export default function HomeContent() {
 
         {analysis.stage === "main" &&
           analysis.flowPhase === "pickTier" && (
-            <TierPickScreen
-              onPickFree={() => analysis.enterInputFlow("free")}
-              freeRemaining={freeRemaining}
-            />
+            <TierPickScreen onPickFree={() => analysis.enterInputFlow("free")} />
           )}
 
         {showInputFlow && (

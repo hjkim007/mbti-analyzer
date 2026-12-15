@@ -1,9 +1,16 @@
 "use client";
 
 /**
- * @param {{ freeRemaining?: number | null, onGoHome?: () => void }} props
+ * @param {{ freeRemaining?: number | null, onGoHome?: () => void, showFreeBadge?: boolean }} props
  */
-export default function Header({ freeRemaining: _freeRemaining, onGoHome }) {
+export default function Header({
+  freeRemaining,
+  onGoHome,
+  showFreeBadge = false,
+}) {
+  const badgeText =
+    freeRemaining != null ? `무료 ${freeRemaining}회` : null;
+
   return (
     <header className="glass-header sticky top-0 z-10">
       <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-2">
@@ -40,6 +47,15 @@ export default function Header({ freeRemaining: _freeRemaining, onGoHome }) {
               카톡 썸 스캐너
             </span>
           </>
+        )}
+
+        {showFreeBadge && badgeText && (
+          <span
+            className="ml-auto shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold tracking-[-0.02em]"
+            style={{ background: "#F2F3F5", color: "#8a8f98" }}
+          >
+            {badgeText}
+          </span>
         )}
       </div>
     </header>
