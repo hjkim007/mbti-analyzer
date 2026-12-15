@@ -121,7 +121,7 @@ export default function TierPickScreen({ onPickFree, freeRemaining }) {
           <span className="ml-auto text-[15px] font-black text-gray-900">→</span>
         </div>
         <p className="mt-0.5 text-[11.5px] font-semibold text-gray-800/80">
-          카톡 캡처 2~8장 + 버튼 몇 번 · 1분이면 끝
+          카톡 캡처 2~8장 + 버튼 몇 번이면 끝
           {remaining != null ? ` (무료 ${remaining}회 남음)` : ""}
         </p>
       </button>
@@ -158,7 +158,7 @@ export default function TierPickScreen({ onPickFree, freeRemaining }) {
 
       {/* 신뢰 라인 — 가격·유료 암시 없이 */}
       <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
-        {["🔒 캡처 원본 저장 안 함", "⏱️ 1분이면 끝", "🎈 재미로 보는 추정"].map(
+        {["🔒 캡처 원본 저장 안 함", "📱 앱 설치 없이", "🎈 재미로 보는 추정"].map(
           (t) => (
             <span
               key={t}
