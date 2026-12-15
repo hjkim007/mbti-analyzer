@@ -122,7 +122,7 @@ export default function TierPickScreen({ onPickFree, freeRemaining }) {
         </div>
         <p className="mt-0.5 text-[11.5px] font-semibold text-gray-800/80">
           카톡 캡처 2~8장 + 버튼 몇 번 · 1분이면 끝
-          {remaining != null ? ` (오늘 ${remaining}회 가능)` : ""}
+          {remaining != null ? ` (무료 ${remaining}회 남음)` : ""}
         </p>
       </button>
 
