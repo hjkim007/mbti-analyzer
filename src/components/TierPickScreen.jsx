@@ -3,176 +3,111 @@
 import { FREE_LIMIT } from "@/lib/analysis-tier";
 
 /**
- * 첫 화면 — 무료 테스트 **단일 진입**.
- * 사용자 피드백: 가격·유료 암시 문구는 첫 화면에서 모두 빼고, 누구나 부담 없이
- * "카톡 캡처 올리고 무료로 내 썸 온도 보기"로 바로 들어오게 한다.
- * ① 후킹 헤드라인 ② 실제 카톡 모양 예시 + 결과 미리보기(호감 온도) ③ 무료 시작 버튼 ④ 방법 3단계
+ * 첫 화면 — 무료 테스트 **단일 진입** · 극도로 심플하게.
+ * ① 두 줄 헤드라인(카톡 대화 + 몇 가지 질문 → 그 사람 마음)
+ * ② 카톡 예시 + 호감 온도 미리보기 카드 1개(배지·구분선 없이 가볍게)
+ * ③ 무료 시작 버튼 1개 + 얇은 안내 1줄
+ * 상단 필 배지·'이렇게 읽어요' 3단계 카드·알약 칩 3개는 모두 제거(안내는 입력 화면에서).
  */
 export default function TierPickScreen({ onPickFree, freeRemaining }) {
   const remaining = freeRemaining != null ? freeRemaining : FREE_LIMIT;
 
   return (
-    <div className="relative z-10 pt-4 pb-8 px-1 mbti-warm-fade-in">
-      {/* ① 후킹 */}
-      <div className="text-center mb-4">
-        <div className="flex justify-center mb-2.5">
-          <span
-            className="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-1 rounded-full"
-            style={{
-              background: "rgba(232,120,10,0.10)",
-              color: "var(--mbti-warm-accent)",
-            }}
-          >
-            💬 카톡 캡처 2장부터 시작
-          </span>
-        </div>
-        <h1
-          className="text-[1.62rem] font-extrabold leading-[1.28] mb-2"
-          style={{ color: "var(--mbti-warm-text)" }}
-        >
-          내 썸남·썸녀 속마음,
-          <br />
-          카톡 캡처로 <span style={{ color: "var(--mbti-warm-accent)" }}>10초</span> 만에
-        </h1>
+    <div className="relative z-10 px-1 pt-4 pb-16 mbti-warm-fade-in flex flex-col justify-center min-h-[calc(100dvh-8rem)]">
+      {/* ① 헤드라인 — 두 줄, 핵심만 */}
+      <div className="text-center mb-8">
         <p
-          className="text-[13px] leading-relaxed"
+          className="text-[1.2rem] font-bold leading-[1.4] tracking-tight break-keep mb-1.5"
           style={{ color: "var(--mbti-warm-text-body)" }}
         >
-          답장 텀·선톡·이모지로 <b>어장인지 진짜 호감인지</b> 갈라봐요
+          카톡 대화랑 몇 가지 질문으로
         </p>
+        <h1
+          className="text-[1.56rem] font-extrabold leading-[1.3] tracking-tight break-keep"
+          style={{ color: "var(--mbti-warm-text)" }}
+        >
+          지금 <span style={{ color: "var(--mbti-warm-accent)" }}>그 사람 마음</span>
+          {" "}알려드려요
+        </h1>
       </div>
 
-      {/* ② 카톡 모양 예시 + 결과 미리보기 */}
+      {/* ② 카톡 예시 + 결과 미리보기 — 카드 1개 */}
       <div
-        className="mbti-warm-card p-3 mb-4 relative"
-        style={{ background: "rgba(255,255,255,0.92)" }}
+        className="mbti-warm-card px-4 py-5 mb-8"
+        style={{ background: "rgba(255,255,255,0.94)" }}
       >
-        <div className="flex items-center gap-1.5 mb-2">
-          <span className="w-6 h-6 rounded-full bg-amber-100 flex items-center justify-center text-[11px]">
+        <div className="flex items-center gap-1.5 mb-3">
+          <span className="w-5 h-5 rounded-full bg-amber-100 flex items-center justify-center text-[9px]">
             👤
           </span>
           <span className="text-[11px] font-bold text-gray-700">지훈</span>
-          <span className="text-[10px] text-gray-400">오후 9:41</span>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex justify-start">
-            <span className="max-w-[78%] text-[11.5px] leading-snug text-gray-800 bg-[#F2F4F6] rounded-2xl rounded-tl-md px-2.5 py-1.5">
+            <span className="max-w-[80%] text-[12.5px] leading-snug text-gray-800 bg-[#F2F4F6] rounded-2xl rounded-tl-md px-2.5 py-1.5">
               이번 주말에 뭐해?
             </span>
           </div>
           <div className="flex justify-end">
-            <span className="max-w-[78%] text-[11.5px] leading-snug text-gray-900 bg-[#FEE500] rounded-2xl rounded-tr-md px-2.5 py-1.5">
+            <span className="max-w-[80%] text-[12.5px] leading-snug text-gray-900 bg-[#FEE500] rounded-2xl rounded-tr-md px-2.5 py-1.5">
               나 토요일은 좀 애매한데 ㅋㅋ
             </span>
           </div>
-          <div className="flex justify-start items-end gap-1">
-            <span className="max-w-[70%] text-[11.5px] leading-snug text-gray-800 bg-[#F2F4F6] rounded-2xl rounded-tl-md px-2.5 py-1.5">
+          <div className="flex justify-start">
+            <span className="max-w-[80%] text-[12.5px] leading-snug text-gray-800 bg-[#F2F4F6] rounded-2xl rounded-tl-md px-2.5 py-1.5">
               그럼 일욜 저녁?
-            </span>
-            <span className="text-[9px] text-amber-700 font-extrabold bg-amber-100 px-1.5 py-0.5 rounded-full shrink-0">
-              여기!
             </span>
           </div>
         </div>
 
-        <div className="mt-2.5 pt-2.5 border-t border-dashed border-amber-200 flex items-center gap-2">
+        <div className="mt-4 flex items-center gap-3">
           <div className="shrink-0 text-center">
             <p className="text-[9px] font-bold text-gray-400 leading-none">호감 온도</p>
-            <p className="text-[19px] font-black leading-tight" style={{ color: "#EA580C" }}>
-              68<span className="text-[10px]">°C</span>
+            <p className="text-[24px] font-black leading-none mt-1" style={{ color: "#EA580C" }}>
+              68<span className="text-[11px]">°C</span>
             </p>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] font-bold text-gray-700 leading-snug">
-              “일욜 저녁?” — 이 한마디가 <span className="text-rose-600">여지</span>인지{" "}
-              <span className="text-blue-600">회피</span>인지
+            <p className="text-[11px] font-semibold text-gray-600 leading-snug">
+              “일욜 저녁?” — <span className="text-rose-600">여지</span>일까,{" "}
+              <span className="text-blue-600">회피</span>일까
             </p>
-            <div className="mt-1 h-1.5 rounded-full bg-gray-100 overflow-hidden">
+            <div className="mt-1.5 h-1 rounded-full bg-gray-100 overflow-hidden">
               <div
                 className="h-full rounded-full"
                 style={{ width: "68%", background: "linear-gradient(90deg,#FDBA74,#EA580C)" }}
               />
             </div>
           </div>
-          <span className="text-[9px] font-extrabold text-amber-800 bg-amber-100/80 px-1.5 py-0.5 rounded-full shrink-0">
-            예시
-          </span>
         </div>
       </div>
 
-      {/* ③ 무료 테스트 단일 CTA */}
+      {/* ③ 단일 CTA */}
       <button
         type="button"
         onClick={onPickFree}
-        className="w-full text-left rounded-[1.15rem] p-4 transition-all duration-200 active:scale-[0.99]"
+        className="w-full rounded-2xl px-4 py-4.5 text-center transition-all duration-200 active:scale-[0.99]"
         style={{
           background: "linear-gradient(135deg,#FEE500,#FFD000)",
-          boxShadow: "0 10px 26px rgba(254,229,0,0.45)",
+          boxShadow: "0 8px 22px rgba(254,229,0,0.38)",
         }}
       >
-        <div className="flex items-center gap-2">
-          <span className="text-xl" aria-hidden>
-            🔍
-          </span>
-          <p className="text-[15.5px] font-extrabold text-gray-900">
-            무료로 내 썸 온도 보기
-          </p>
-          <span className="ml-auto text-[15px] font-black text-gray-900">→</span>
-        </div>
-        <p className="mt-0.5 text-[11.5px] font-semibold text-gray-800/80">
-          카톡 캡처 2~8장 + 버튼 몇 번이면 끝
-          {remaining != null ? ` (무료 ${remaining}회 남음)` : ""}
+        <p className="text-[17px] font-extrabold text-gray-900">
+          무료로 그 사람 마음 보기 →
+        </p>
+        <p className="mt-1 text-[10.5px] font-semibold text-gray-900/55">
+          무료 {remaining}회 남음
         </p>
       </button>
 
-      {/* 방법 3단계 — 빈 공간 채우기 + 근거 있는 서비스라는 신뢰 */}
-      <div
-        className="mt-4 rounded-2xl px-3.5 py-3 break-keep"
-        style={{ background: "rgba(255,255,255,0.66)", border: "1px solid rgba(200,180,150,0.28)" }}
+      {/* 얇은 안내 1줄 */}
+      <p
+        className="mt-4 text-center text-[10.5px] font-medium"
+        style={{ color: "var(--mbti-warm-text-muted)" }}
       >
-        <p className="text-[11px] font-extrabold mb-2" style={{ color: "var(--mbti-warm-text)" }}>
-          이렇게 읽어요
-        </p>
-        <ol className="space-y-1.5">
-          {[
-            ["1", "카톡 캡처 + 프로필", "대화 2~8장 · 말풍선 그대로"],
-            ["2", "배경·MBTI + 행동 8문항", "만난 경로·친밀도·현실 행동"],
-            ["3", "그 순간 + 최근 이슈", "헷갈린 장면·요즘 관계 → 호감 온도"],
-          ].map(([n, t, d]) => (
-            <li key={n} className="flex items-start gap-2">
-              <span
-                className="shrink-0 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center text-white mt-0.5"
-                style={{ background: "var(--mbti-warm-accent)" }}
-              >
-                {n}
-              </span>
-              <p className="text-[11px] leading-snug" style={{ color: "var(--mbti-warm-text-body)" }}>
-                <b>{t}</b>
-                <span style={{ color: "var(--mbti-warm-text-muted)" }}> — {d}</span>
-              </p>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {/* 신뢰 라인 — 가격·유료 암시 없이 */}
-      <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
-        {["🔒 캡처 원본 저장 안 함", "📱 앱 설치 없이", "🎈 재미로 보는 추정"].map(
-          (t) => (
-            <span
-              key={t}
-              className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-              style={{
-                background: "rgba(255,255,255,0.7)",
-                color: "var(--mbti-warm-text-muted)",
-              }}
-            >
-              {t}
-            </span>
-          ),
-        )}
-      </div>
+        캡처 원본은 분석 후 바로 폐기돼요
+      </p>
     </div>
   );
 }
