@@ -22,6 +22,9 @@ import {
   normalizeMbtiCode,
   dedupeOverlappingEvidenceLines,
 } from "@/lib/result-evidence-helpers";
+import FreeResultLocked from "./FreeResultLocked";
+import PremiumValueStack from "./PremiumValueStack";
+import ShareCard from "./ShareCard";
 
 const AXIS_ORDER = ["EI", "SN", "TF", "JP"];
 const AXIS_LABELS = {
@@ -315,6 +318,19 @@ export default function ResultScreen({
   const isPremium =
     mode === ANALYSIS_MODE.PREMIUM ||
     tier === "premium";
+
+  /** 무료 결과는 전용 페이월 화면(온도·추정 유형·팩폭 → 잠금 4종)으로 보낸다 */
+  if (!isPremium) {
+    return (
+      <FreeResultLocked
+        result={result}
+        targetName={targetName}
+        onGoPremium={onGoPremium}
+        onReset={onReset}
+      />
+    );
+  }
+
   const showFreeTeaser =
     !isPremium &&
     summary &&
@@ -473,6 +489,9 @@ export default function ResultScreen({
             : "🎁 Free · 빠른 추정"}
         </span>
       </div>
+
+      {/* 유료 핵심: 온도·판정·속마음 3줄·복붙 멘트·절대 금지·타이밍 */}
+      <PremiumValueStack result={result} targetName={targetName} />
 
       {(isMulti || hasMemo) && (
         <div className="text-center mb-4 anim-slide-up">
@@ -1971,83 +1990,18 @@ export default function ResultScreen({
         </p>
       </div>
 
-      {/* 액션 버튼 — 프리미엄 유도보다 위: 다시 분석 / 공유 */}
+      {/* 액션 버튼 — 공유 카드(이미지 저장·공유) / 다시 분석 */}
+      <ShareCard result={result} targetName={targetName} />
+
       <div className="flex gap-3 anim-slide-up delay-6 mb-6">
         <button
           onClick={onReset}
-          className="flex-1 py-4 rounded-2xl font-bold text-gray-700 glass border border-white/40 active:scale-95 transition-transform text-sm"
+          className="flex-1 py-3.5 rounded-2xl font-bold text-gray-700 glass border border-white/40 active:scale-95 transition-transform text-sm"
         >
           다시 분석하기
         </button>
-        <button
-          className="flex-1 py-4 rounded-2xl font-bold text-gray-900 active:scale-95 transition-transform text-sm shadow-lg"
-          style={{ background: "#FEE500" }}
-          onClick={() => {
-            const shareLine = oneLineConclusion?.trim()
-              ? `${targetName || "이 사람"}은 ${mbtiType}. "${oneLineConclusion.trim()}"`
-              : `${targetName || "이 사람"}의 MBTI는 ${mbtiType} (${title})!`;
-            if (navigator.share) {
-              navigator.share({
-                title: `${mbtiType} — 카톡 MBTI 스캐너`,
-                text: `${shareLine} — 카톡 MBTI 스캐너`,
-                url: window.location.href,
-              }).catch(() => {});
-            } else {
-              navigator.clipboard.writeText(
-                `${shareLine} — 카톡 MBTI 스캐너`,
-              );
-              alert("결과가 클립보드에 복사되었어요!");
-            }
-          }}
-        >
-          결과 공유하기 🔗
-        </button>
       </div>
 
-      {/* Free → Premium 유도 (화면 최하단: 후킹 멘트 → CTA) */}
-      {!isPremium && typeof onGoPremium === "function" && (
-        <div className="anim-slide-up delay-6 pt-2 border-t border-white/25">
-          <div
-            className="rounded-2xl p-4 mb-4"
-            style={{
-              background:
-                "linear-gradient(145deg, rgba(124,58,237,0.08), rgba(254,229,0,0.12))",
-              border: "1px solid rgba(124,58,237,0.2)",
-            }}
-          >
-            <p className="text-sm font-extrabold text-gray-900 mb-2 leading-snug">
-              무료는 캡처 1장{" "}
-              <span className="text-amber-900">맛보기</span>예요. "호감인지
-              예의인지"는 여러 장의 흐름을 봐야 갈려요.
-            </p>
-            <p className="text-sm text-gray-800 leading-relaxed mb-2">
-              프리미엄은{" "}
-              <span className="font-bold text-purple-900">
-                답장 텐션·호감 신호·이 사람 공략법
-              </span>
-              까지, 카톡 여러 장(최대 5장) 기준으로 한 번에 정리해 드려요.
-            </p>
-            <p className="text-[11px] text-gray-600 leading-relaxed">
-              아래 버튼을 누르면 프리미엄 탭으로 이동한 뒤 결제하고 리포트를 받을 수
-              있어요.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onGoPremium}
-            className="w-full py-4 rounded-2xl font-extrabold text-sm text-gray-900 shadow-lg active:scale-[0.99] transition-transform border-2 border-purple-200"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(162,155,254,0.45), rgba(167,139,250,0.28))",
-            }}
-          >
-            💘 이 사람 속마음까지 보기 (프리미엄)
-          </button>
-          <p className="text-[11px] text-center text-gray-400 mt-2.5 px-1">
-            답장 텐션·호감 신호·공략 치트키는 프리미엄에서 열려요
-          </p>
-        </div>
-      )}
     </div>
   );
 }

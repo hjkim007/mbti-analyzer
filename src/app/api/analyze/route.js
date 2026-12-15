@@ -130,6 +130,11 @@ export async function POST(request) {
         MAX_IMAGES_SENT_PREMIUM,
       );
     }
+    /** role 은 chat|profile 만 허용 — 그 외 값은 대화 캡처로 본다 */
+    imagesForGemini = imagesForGemini.map((img) => ({
+      ...img,
+      role: img?.role === "profile" ? "profile" : "chat",
+    }));
 
     if (!hasImages && mode === ANALYSIS_MODE.FREE) {
       return NextResponse.json(

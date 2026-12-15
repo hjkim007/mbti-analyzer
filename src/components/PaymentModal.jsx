@@ -17,10 +17,10 @@ export default function PaymentModal({
 }) {
   if (!isOpen) return null;
 
-  const title = "프리미엄 리포트 결제";
+  const title = "속마음 리포트 결제";
   const desc = isDeepTab
-    ? "Premium(캡처 최대 5장, 메모 선택) 풀 리포트는 회당 결제 후 진행돼요"
-    : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. Premium 리포트를 위해 결제해 주세요`;
+    ? "대화 최대 5장으로 판정까지 한 번에 정리해요"
+    : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. 판정까지 보려면 결제해 주세요`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -42,24 +42,39 @@ export default function PaymentModal({
         </div>
 
         <div
-          className="rounded-2xl p-4 mb-5"
+          className="rounded-2xl p-4 mb-4"
           style={{
             background: "rgba(254,229,0,0.1)",
             border: "1px solid rgba(254,229,0,0.3)",
           }}
         >
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-gray-600">
-              Premium MBTI 리포트 1회
+          <div className="flex justify-between items-center mb-2.5">
+            <span className="text-sm font-bold text-gray-700">
+              속마음 리포트 1회
             </span>
-            <span className="text-lg font-extrabold text-gray-900">
+            <span className="text-xl font-black text-gray-900">
               ₩{PRICE.toLocaleString()}
             </span>
           </div>
-          <div className="flex justify-between items-center text-xs text-gray-400">
-            <span>누적 분석 횟수</span>
-            <span>{analysisCount}회 완료</span>
-          </div>
+          <ul className="space-y-1.5 mb-2.5">
+            {[
+              "어장 vs 호감 판정 + 근거 3개",
+              "저 말의 진짜 속마음 3줄",
+              "지금 보내면 먹히는 멘트 3선",
+              "공략 타이밍 · 절대 하면 안 되는 1가지",
+            ].map((t) => (
+              <li key={t} className="flex items-start gap-1.5 text-[11.5px] text-gray-700 leading-snug">
+                <span className="text-amber-600 font-bold shrink-0">✓</span>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+          {analysisCount > 0 && (
+            <div className="flex justify-between items-center text-[11px] text-gray-400 border-t border-amber-200/60 pt-2">
+              <span>지금까지 분석</span>
+              <span>{analysisCount}회</span>
+            </div>
+          )}
         </div>
 
         <p className="mb-4 text-[10.5px] leading-relaxed text-gray-500">
@@ -107,7 +122,7 @@ export default function PaymentModal({
           >
             {isProcessing
               ? "결제 진행 중..."
-              : `₩${PRICE.toLocaleString()} 결제하고 분석하기`}
+              : `₩${PRICE.toLocaleString()} 결제하고 바로 보기`}
           </button>
           <button
             onClick={onCancel}
@@ -116,6 +131,9 @@ export default function PaymentModal({
           >
             다음에 할게요
           </button>
+          <p className="text-[10.5px] text-center text-gray-400 leading-relaxed">
+            닫으면 지금 본 온도까지만 남아요. 판정은 결제 후 바로 나와요.
+          </p>
         </div>
 
         <p className="text-xs text-center text-gray-400 mt-3">

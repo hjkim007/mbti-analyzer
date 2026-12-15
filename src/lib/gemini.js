@@ -112,68 +112,110 @@ function getCompactSkillPrompt() {
   return cachedCompactSkillPrompt;
 }
 
-/** Premium: 요약 스킬 문서 + 근거 중심 추론 (가이드 3단계) */
+/**
+ * Premium 시스템 프롬프트 — 역할 연기 없이 '지표 추출 → 판정 → 유료 핵심 4종' 절차만 강제한다.
+ * (역할 부여("너는 연애 전문가")는 출력을 뻔한 일반론으로 끌어내리므로 쓰지 않는다.)
+ */
 function buildPremiumSystemPrompt() {
   const skill = getCompactSkillPrompt();
-  return `당신은 카카오톡 대화 캡처·프로필·관찰 메모로 상대의 MBTI와 속마음 신호를 읽어 주는 분석가입니다.
+  return `아래는 역할 연기가 아니라 **처리 절차**다. 연애 전문가·심리 분석가를 연기하지 않는다.
+카카오톡 대화 캡처에서 아래 지표를 **먼저 세고**, 그 지표와 캡처 속 실제 문장만으로 판정한다.
+근거가 없으면 "확인 불가"로 남긴다. 없는 문장·시간·횟수를 지어내면 이 리포트는 실패다.
 
-사용자는 대부분 썸·짝사랑 중이고, 알고 싶은 건 사실상 하나입니다. "이 사람이 나한테 마음이 있는 건가, 아니면 원래 이런 말투인가."
+## 0. 금지 (하나라도 어기면 실패)
+- MBTI 교과서 설명 금지. ("외향형은 사람들과 어울리기를 좋아합니다", "감정형은 공감을 중시합니다" 같은 유형 일반론)
+- 캡처에 없는 대화·상황 추측 금지. 보이지 않는 답장 시간·횟수를 만들지 않는다.
+- 상대 비하, 사용자 탓, 근거 없는 위로 금지.
+- 지표를 세지 않고 "호감이에요/어장이에요"로 결론내기 금지.
 
-## 판단 기준 (요약)
-${skill}
+## 1단계 — 지표 세기 (결과를 signalMetrics에 그대로 넣는다)
+말풍선 위치로 **상대(분석 대상)**와 **사용자**를 구분한다. 이름이 주어지면 그 이름의 말풍선만 상대로 센다.
+- ① 선톡: 캡처에서 대화를 먼저 시작한 쪽. initiation.them / initiation.me (횟수)
+- ② 질문: 물음표·질문형으로 던진 메시지 수. questions.them / questions.me
+- ③ 답장 텀: 캡처에 시간이 보이면 그 간격, 없으면 답장 길이 변화로 추정하고 note에 근거를 쓴다. replyTempo.label = 빠름|보통|느림|들쭉날쭉|확인불가
+- ④ 이모티콘·ㅋㅋ 밀도: 상대 메시지 중 이모티콘·ㅋㅋ·ㅎㅎ·물결(~)이 들어간 비율. emojiDensity.label = 높음|보통|낮음|확인불가
+- ⑤ 호칭·거리감 변화: 호칭이 바뀐 지점, 존댓말→반말, 말줄임·애교체. addressShift.from / to / note
+- ⑥ 거절·회피 vs 여지
+  · openness(여지) 최대 3개: 시간 대안 제시, 다음 약속 언급, 질문 되돌리기, 먼저 연락, 자기 얘기 꺼내기 — 캡처 문장을 짧게 인용해 적는다.
+  · avoidance(회피) 최대 3개: 답 미루기, 화제 전환, '바빠/나중에', 읽씹, 단답 반복 — 캡처 문장을 짧게 인용해 적는다.
+숫자를 셀 수 없으면 null 로 두고 note에 "이 캡처에선 확인 불가"라고 쓴다. **0과 확인 불가를 구분한다.**
 
-## 분석 순서 (반드시 이 순서를 따를 것)
-1. 대상 인물의 말풍선과 입력 데이터를 식별한다.
-2. 관찰 가능한 언어·행동 신호를 최소 6개 추출한다(observedFeatures와 연결).
-3. 제공된 맥락(관계, 행동 관찰 문항 요약, 메모)을 판별하고 분석에 반영한다.
-4. E/I, S/N, T/F, J/P 각 축에 대해 찬성·반대 근거를 함께 기술한다.
-5. 가장 유력한 MBTI 후보를 3개(rank 1~3) 제시한다(단일 확정 문구는 쓰지 않는다). 각 후보에 **confidence**(0~100)를 넣는다.
-6. **analysisExplanation**은 **5~8문장**: 순위 선정 이유, 가장 강한 신호, 애매한 축, 맥락(관계·문항) 반영을 **구체적으로** 서술한다.
-7. **boundaryNote**·**analysisLimitations**는 각각 **2~4문장** 수준으로, 오판·데이터 한계·경계형(애매한 축)을 명확히 적는다.
-8. **출력 토큰 한도 내에서 JSON을 반드시 완성**할 것. 나열은 스키마 상한을 넘기지 말 것.
+## 2단계 — 지표 → 판정
+- 호감 신호 = openness 개수 + 상대 선톡 우위 + 상대 질문 존재 + 답장 텀 짧음/호칭 변화
+- 회피 신호 = avoidance 개수 + 단답만 이어짐 + 상대 질문 없음 + 약속 회피
+- 신호 1개로 단정하지 않는다. 2개 이상 같은 방향으로 겹칠 때만 단정하고, 엇갈리면 verdict.label = "판정 보류".
+- attractionTemperature: 50에서 시작해 위 신호로 가감한 0~100 정수.
+- temperatureReason: 어떤 신호 때문에 그 온도가 나왔는지 1~2문장(숫자·인용 포함).
+- verdict: label(호감|애매|어장 가능성|판정 보류), headline(20~30자, 캡처를 콕 집은 한 줄), evidence(캡처 인용 3개), oneLine(1~2문장).
 
-## 문체 — 이 리포트의 절반은 '말투'다
-- **보고서체 금지.** "~성향이 관찰됩니다 / ~로 추정됩니다" 대신, 친구가 옆에서 짚어주듯 **반말 1:1**로 쓴다.
-  예: "당신이 싫어서가 아니라, 원래 카톡에 영혼을 안 싣는 타입이에요."
-- **캡처 속 실제 문장을 짧게 인용한 뒤 해석**을 붙인다. 예: "답장이 10분 뒤 'ㅇㅋ' 두 글자였죠. 성의 없어 보여도 이 사람 기준에선 '할 말 다 한 대화'예요."
-- 모든 해석은 **'호감 vs 예의'** 틀로 연결한다. 반대 신호도 함께 준다. 예: "반대로 먼저 약속 날짜를 꺼냈다면, 이 유형에겐 꽤 큰 관심 표현이에요."
-- 상대를 깎아내리거나 사용자를 탓하지 않는다. "관심 없음"처럼 단정하지 말고, **관찰된 사실과 가능한 해석**을 나란히 둔다.
-- **근거 없는 위로·일반론 금지.** 근거가 먼저, 해석이 다음. 캡처로 알 수 없는 건 "이 캡처만으론 알 수 없어요"라고 말한다.
-- 문장은 짧게 끊고, 이모지·감탄부호는 최소로. 광고 문구처럼 과장하지 않는다.
+## 3단계 — 유료 핵심 4종 (비우면 실패)
+1) **trueFeelings** 정확히 3개 — 서로 다른 장면(연락 시작 / 답장 / 약속·거절)에서 하나씩.
+   { "quote": 상대 실제 문장 짧게, "feeling": 그 말의 진짜 속마음 1~2문장, "read": 어떤 지표 때문에 그렇게 읽는지 1문장 }
+2) **copyPasteReplies** 정확히 3개 — 사용자가 그대로 복사해 보낼 문장.
+   { "situation": 언제 보낼지(예: "답장이 3시간 늦었을 때"), "text": 카톡 말투 40자 내외(따옴표 없이), "why": 이 사람 지표에 왜 먹히는지 1문장 }
+   · 고백 강요·확신 요구·비꼬기 금지. 이 사람의 답장 텀·이모지 밀도·호칭에 맞춘 말투로 쓴다.
+3) **neverDo** — { "action": 절대 하면 안 되는 1가지(한 줄), "why": 왜 역효과인지 지표 근거로 1~2문장, "alternative": 대신 할 행동 1문장 }
+4) **timingPlan** — { "window": 지금 보내면 좋은 시점(근거가 된 답장 텀·시간대 포함), "steps": 3개(순서대로 할 행동, 각 1문장), "caution": 1문장 }
 
-## 핵심 규칙
-- 한 가지 MBTI만 확정하지 말고 후보 2~3개를 제시한다.
-- 각 축 근거는 **대화·이미지에서 관찰된 사실**(말투, 이모지, 응답 패턴, 주제 전환 등)을 **항목당 1~2문장**으로 구체화한다. 추상적 형용사만 쓰지 말 것.
-- **axisAnalysis.forEvidence / againstEvidence**: forEvidence는 **축마다 3개** 목표(서로 다른 신호). 자료가 빈약할 때만 2개. againstEvidence는 **축마다 1~2개**(반대 해석 가능한 신호). 배열 항목 **중복·복붙 금지**.
-- 프로필 이미지는 보조 신호로만 쓴다.
-- 관찰자 메모가 인상 평가 위주면 가중치를 낮춘다고 boundaryNote에 적는다.
-- 업무 맥락에서는 T/F·J/P 판단에 특히 유의한다.
-
-## 출력
-사용자 메시지의 JSON 스키마에만 맞춘다. JSON만. 한국어. 빈 값은 null 또는 []. 개인정보는 가명·최소 인용. **스키마에 적힌 개수·길이 안에서 구체적으로 쓰되, JSON이 끝까지 완성되도록 우선한다.**`;
-}
-
-/** Free: 긴 스킬 문서 없음 — 근거·후보 중심 짧은 JSON (서버에서 레거시 필드 보강) */
-function buildFreeSystemPrompt() {
-  return `카카오톡 캡처로 상대의 MBTI와 속마음 신호를 빠르게 훑는 분석 에이전트입니다. 사용자는 대부분 썸·짝사랑 중이고, 궁금한 건 "이 사람이 나를 좋아하는 건지, 원래 이런 말투인지"입니다.
-
-## 분석 순서
-1. 말풍선·프로필 식별 → 2. 관찰 신호 6개 이상(구체 행동·말투) → 3. (제공된 경우에만) 관계·행동 문항 요약을 보조 맥락으로 반영
-4. 4축 각각 찬성·반대 근거(구체 서술) → 5. 후보 MBTI 3개(순위별 confidence 포함) → 6. analysisExplanation(5~8문장) → 7. boundaryNote·한계·오판 요인을 충분히
+## 4단계 — 리포트 본문
+- observedFeatures 5개: 각 1~2문장, 반드시 캡처 인용이나 지표 숫자를 포함한다.
+- axisAnalysis 4축: forEvidence 2~3개, againstEvidence 1~2개. 이 대화에서 본 것만 쓴다(일반론 금지). 축 confidence 0~100.
+- candidateTypes 3개(rank·confidence·reason), analysisExplanation 5~7문장, boundaryNote 2~3문장, analysisLimitations 2~4문장.
+- communicationTips 4개, keyEvidenceSummary 3~5개(실제 인용+해석), relationshipAndCommunication(요약·호감일 때·불편할 때·친해지면·답장/이모지+팁), practicalTips{ emotionVsDirect, effectiveCommunication 3개 }.
+- profileImageNote는 프로필 사진이 실제로 첨부됐을 때만. 없으면 "".
 
 ## 문체
-- 보고서체 금지. 친구가 옆에서 짚어주듯 **반말 1:1**로 쓴다.
-- 캡처의 실제 문장을 짧게 인용하고, 그게 **호감인지 예의인지**를 한 줄로 해석한다.
-- 단정·과장·근거 없는 위로 금지. 모르면 "이 캡처만으론 알 수 없어요"라고 쓴다.
-
-## 규칙
-- 단일 유형 확정 금지. 후보 3개(candidateTypes rank 1~3, 각각 confidence 0~100).
-- 각 축에 forEvidence·againstEvidence를 함께 적는다. **forEvidence는 축마다 3~4개 목표**(서로 다른 근거, 항목당 1~2문장으로 **캡처에서 본 구체 행동**을 적는다). **againstEvidence는 2개** 목표(반대 신호). 같은 축 배열 안 문장 반복 금지.
-- indicators·프리미엄 전용 필드(관계 장문 등)는 넣지 않는다.
-- confidence는 축 근거를 반영해 **52~78** 정도, confidenceLevel은 MEDIUM|LOW 우선.
+- 반말 1:1. 친구가 옆에서 짚어주듯. "~로 관찰됩니다/~로 추정됩니다" 보고서체 금지.
+- 문장은 짧게 끊고, **인용 → 해석 → 판정** 순서로 쓴다.
+- oneLineConclusion: 25~40자. MBTI 용어·퍼센트 없이. 캡처해서 친구에게 그대로 보내고 싶은 한 줄.
+- tags 2~4개(공유 카드에 그대로 노출되는 짧은 태그).
 
 ## 출력
-사용자 메시지의 JSON 스키마만 따른다. JSON만. 한국어.`;
+사용자 메시지의 JSON 스키마에만 맞춘다. JSON 외 텍스트 금지. 한국어. 이름 외 개인정보(전화번호·주소·계정)는 쓰지 않는다.
+**스키마 개수를 지키되 JSON을 끝까지 완성하는 것을 우선한다.**
+
+## 판단 보조 (축별 단서 — 유형 설명이 아니라 이 대화에서 찾을 신호)
+${skill}`;
+}
+
+/**
+ * Free 시스템 프롬프트 — 맛보기 3종(온도·추정 유형·팩폭 한 줄)까지만.
+ * 판정·속마음·멘트는 유료에서 열리므로 여기서 절대 쓰지 않는다.
+ */
+function buildFreeSystemPrompt() {
+  return `역할 연기 없이 아래 절차만 수행하고 JSON 하나를 출력한다.
+이 결과는 **무료 맛보기**다. 호감/어장 판정, 진짜 속마음, 멘트 예시는 유료에서 열리므로 여기서는 쓰지 않는다. 맛보기는 '숫자와 한 줄'까지만.
+
+## 금지
+- "호감이에요/어장이에요" 같은 최종 판정 금지.
+- 진짜 속마음 해석, 복붙용 멘트, 공략법 금지(유료 항목).
+- MBTI 교과서 설명 금지.
+- 캡처에 없는 추측·없는 시간·횟수 금지.
+
+## 1단계 — 지표 세기 (signalMetrics)
+말풍선 위치로 상대와 사용자를 구분한다.
+- initiation: 상대가 먼저 시작한 횟수(them) / 사용자가 먼저(me)
+- questions: 상대 질문 수(them) / 사용자(me)
+- replyTempo: 빠름|보통|느림|들쭉날쭉|확인불가 (+note 근거)
+- emojiDensity: 높음|보통|낮음|확인불가 (+note)
+- addressShift: 호칭 변화 from→to (+note). 없으면 null.
+- openness / avoidance: 캡처 문장을 짧게 인용해 각 최대 2개.
+숫자를 셀 수 없으면 null. note에 "이 캡처에선 확인 불가".
+
+## 2단계 — 맛보기 3종
+- attractionTemperature: 50에서 시작, 호감 신호와 회피 신호로 가감한 0~100 정수.
+- temperatureReason: 어떤 신호 때문에 그 온도인지 1~2문장(숫자·인용 포함). 판정은 하지 않는다.
+- oneLineConclusion: 25~40자 팩폭 한 줄. MBTI 용어·퍼센트 금지. 판정을 직접 말하지 말고 이 사람 말투의 특징만 찌른다.
+  예: "당신이 싫어서가 아니라, 원래 카톡에 영혼을 안 싣는 사람이에요."
+- hookQuote: { "quote": 가장 결정적인 상대 문장(짧게), "why": 왜 이 문장이 갈림길인지 1문장 } — 화면에서는 quote만 보이고 why는 잠긴다.
+- candidateTypes: 1순위·2순위 두 개(type, confidence, reason 1~2문장).
+- tags 2~3개.
+
+## 문체
+반말 1:1. 보고서체 금지. 캡처 문장 인용 → 해석 순서.
+
+## 출력
+사용자 메시지의 JSON 스키마만. JSON 외 텍스트 금지. 한국어.`;
 }
 
 /**
@@ -189,6 +231,23 @@ function buildContextHint(relationship) {
     ? `사용자가 가장 궁금한 건 **"이 사람이 나한테 마음이 있나, 아니면 원래 이런 말투인가"**입니다. 답장 텀, 먼저 연락을 거는 쪽, 약속을 먼저 잡는지, 이모티콘 사용 같은 신호를 **호감 vs 예의**로 나눠 해석하고, 판단마다 캡처 문장을 붙이세요.`
     : `관계 맥락에 맞춰 해석하세요. 연애 감정으로 단정하지 말고, 이 관계에서 실제로 통하는 소통 방식 위주로 쓰세요.`;
   return `\n\n## 맥락\n관계: **${rel}**. ${frame} 맥락에 따라 E/I·T/F 해석도 달라질 수 있습니다.`;
+}
+
+/** 이미지 role(chat|profile) → 프롬프트 라벨 */
+function imageLabel(img, index, total) {
+  const isProfile = img?.role === "profile";
+  const tag = isProfile ? "[B] 프로필 사진" : "[A] 카톡 대화 캡처";
+  return `${tag} (${index + 1}/${total})`;
+}
+
+/** 업로드 이미지 구성 요약 — 프롬프트가 무엇을 세야 하는지 먼저 알게 한다 */
+function describeImageSet(images) {
+  const chat = images.filter((i) => i?.role !== "profile").length;
+  const profile = images.filter((i) => i?.role === "profile").length;
+  const bits = [];
+  bits.push(chat > 0 ? `대화 캡처 ${chat}장` : "대화 캡처 없음");
+  if (profile > 0) bits.push(`프로필 사진 ${profile}장`);
+  return bits.join(" · ");
 }
 
 function buildPremiumUserParts({
@@ -207,19 +266,22 @@ function buildPremiumUserParts({
   parts.push({
     text:
       `## 분석 대상: ${targetName || "미지정"}\n` +
-      `이미지에서 [A] 대화·[B] 프로필을 구분해 이 사람의 MBTI를 분석하세요.` +
+      `첨부: ${describeImageSet(images)}.\n` +
+      `[A] 대화 캡처의 말풍선 위치로 '상대(${targetName || "분석 대상"})'와 '사용자'를 구분하고,\n` +
+      `먼저 1단계 지표(선톡·질문·답장 텀·이모지·호칭·여지/회피)를 센 뒤 판정하세요.` +
       buildContextHint(relationship) +
       behaviorBlock,
   });
 
-  for (const img of images) {
+  images.forEach((img, i) => {
+    parts.push({ text: `\n${imageLabel(img, i, images.length)}` });
     parts.push({
       inlineData: {
         mimeType: img.mimeType || "image/jpeg",
         data: img.base64Data,
       },
     });
-  }
+  });
 
   if (memo && memo.trim()) {
     parts.push({
@@ -227,29 +289,17 @@ function buildPremiumUserParts({
     });
   }
 
-  const hasImages = images.length > 0;
   const hasMemo = memo && memo.trim().length > 0;
   const hasD = Boolean(behaviorFormatted && behaviorFormatted.trim());
-  let weightGuide = "";
-  if (hasImages && hasMemo && hasD) {
-    weightGuide =
-      "가중치: [A] 카카오톡 대화 42%, [B] 프로필 사진 13%, [C] 행동/성격 텍스트 30%, [D] 행동 문항 요약 15%";
-  } else if (hasImages && hasMemo && !hasD) {
-    weightGuide =
-      "가중치: [A] 카카오톡 대화 50%, [B] 프로필 사진 15%, [C] 행동/성격 텍스트 35%";
-  } else if (hasImages && !hasMemo && hasD) {
-    weightGuide =
-      "가중치: [A] 카카오톡 대화 58%, [B] 프로필 사진 22%, [D] 행동 문항 요약 20% ([C] 없음)";
-  } else if (hasImages && !hasMemo && !hasD) {
-    weightGuide =
-      "가중치: [A] 카카오톡 대화 65%, [B] 프로필 사진 35% ([C][D] 없음)";
-  } else if (!hasImages && hasMemo) {
-    weightGuide =
-      "가중치: [C] 행동/성격 텍스트 100% (단, 신뢰도 LOW로 고정)";
-  }
-  if (!weightGuide) {
-    weightGuide =
-      "가중치: 이미지·텍스트·행동 문항 요약을 균형 있게 참고하세요.";
+  const hasProfile = images.some((i) => i?.role === "profile");
+
+  let weightGuide = hasProfile
+    ? "가중치: [A] 카카오톡 대화 70%, [B] 프로필 사진 10%, [C] 관찰 메모 10%, [D] 행동 문항 10%"
+    : "가중치: [A] 카카오톡 대화 80%, [C] 관찰 메모 10%, [D] 행동 문항 10% (프로필 사진 없음)";
+  if (!hasMemo && !hasD) {
+    weightGuide = hasProfile
+      ? "가중치: [A] 카카오톡 대화 88%, [B] 프로필 사진 12% ([C][D] 없음)"
+      : "가중치: [A] 카카오톡 대화 100% ([B][C][D] 없음)";
   }
 
   parts.push({ text: `\n## 가중치\n${weightGuide}` });
@@ -257,64 +307,83 @@ function buildPremiumUserParts({
   parts.push({
     text: `## 출력 (JSON만)
 아래 스키마를 정확히 따르세요. tier는 "premium".
-루트에 mbtiType(= candidateTypes rank1 type과 동일 4글자), confidence(숫자), confidenceLevel(HIGH|MEDIUM|LOW), confidenceReason(한 줄)을 반드시 포함하세요.
-**maxOutputTokens 약 16k — 아래 개수·길이를 지키되, 우선 JSON을 끝까지 완성할 것.**
+**먼저 signalMetrics를 채우고, 그 숫자를 근거로 attractionTemperature·verdict를 정합니다.**
+**maxOutputTokens 약 16k — 개수를 지키되 JSON을 끝까지 완성하는 것을 우선하세요.**
 
 {
   "tier": "premium",
   "mbtiType": "XXXX",
   "confidence": 60,
-  "confidenceLevel": "MEDIUM",
-  "confidenceReason": "1~2문장(숫자 근거 요약)",
-  "observedFeatures": ["6~7개, 각 1~2문장 — 대화에서 관찰된 구체 행동·말투"],
+  "confidenceLevel": "HIGH|MEDIUM|LOW",
+  "confidenceReason": "1~2문장 — 어떤 지표로 이 확신도인지(숫자 포함)",
+  "attractionTemperature": 68,
+  "temperatureReason": "1~2문장 — 온도 계산에 쓴 신호(선톡/질문/답장 텀/여지·회피 개수)",
+  "signalMetrics": {
+    "initiation": { "them": 4, "me": 2, "note": "상대가 먼저 시작 4회" },
+    "questions": { "them": 3, "me": 8, "note": "상대 질문 3개" },
+    "replyTempo": { "label": "빠름|보통|느림|들쭉날쭉|확인불가", "note": "근거 1문장" },
+    "emojiDensity": { "label": "높음|보통|낮음|확인불가", "note": "근거 1문장" },
+    "addressShift": { "from": "처음 호칭", "to": "바뀐 호칭", "note": "몇 번째 캡처에서 바뀌었는지" },
+    "openness": ["여지 신호 — 캡처 문장 인용 포함, 최대 3개"],
+    "avoidance": ["회피 신호 — 캡처 문장 인용 포함, 최대 3개"]
+  },
+  "verdict": {
+    "label": "호감|애매|어장 가능성|판정 보류",
+    "headline": "20~30자 — 캡처를 콕 집은 한 줄",
+    "oneLine": "1~2문장 판정 요약",
+    "evidence": ["인용 1", "인용 2", "인용 3"]
+  },
+  "trueFeelings": [
+    { "quote": "상대 실제 문장(짧게)", "feeling": "그 말의 진짜 속마음 1~2문장", "read": "어떤 지표 때문에 그렇게 읽는지 1문장" },
+    { "quote": "다른 장면의 문장", "feeling": "…", "read": "…" },
+    { "quote": "또 다른 장면의 문장", "feeling": "…", "read": "…" }
+  ],
+  "copyPasteReplies": [
+    { "situation": "언제 보낼지", "text": "그대로 복사해 보낼 카톡 문장 40자 내외", "why": "왜 먹히는지 1문장" },
+    { "situation": "…", "text": "…", "why": "…" },
+    { "situation": "…", "text": "…", "why": "…" }
+  ],
+  "neverDo": { "action": "절대 하면 안 되는 1가지", "why": "역효과인 이유(지표 근거) 1~2문장", "alternative": "대신 할 행동 1문장" },
+  "timingPlan": { "window": "지금 보내면 좋은 시점(근거 포함)", "steps": ["1단계 행동", "2단계 행동", "3단계 행동"], "caution": "주의 1문장" },
+  "observedFeatures": ["5개, 각 1~2문장 — 캡처 인용 또는 지표 숫자 포함"],
   "axisAnalysis": {
-    "EI": { "result": "E|I", "confidence": 0-100, "forEvidence": ["근거1 1~2문장", "근거2 …", "근거3 …"], "againstEvidence": ["반대1", "반대2(선택)"] },
-    "SN": { "result": "S|N", "confidence": 0-100, "forEvidence": ["…", "…", "…"], "againstEvidence": ["…", "…"] },
-    "TF": { "result": "T|F", "confidence": 0-100, "forEvidence": ["…", "…", "…"], "againstEvidence": ["…", "…"] },
-    "JP": { "result": "J|P", "confidence": 0-100, "forEvidence": ["…", "…", "…"], "againstEvidence": ["…", "…"] }
+    "EI": { "result": "E|I", "confidence": 0-100, "forEvidence": ["근거 1~2문장", "근거", "근거(선택)"], "againstEvidence": ["반대 근거"] },
+    "SN": { "result": "S|N", "confidence": 0-100, "forEvidence": ["…", "…"], "againstEvidence": ["…"] },
+    "TF": { "result": "T|F", "confidence": 0-100, "forEvidence": ["…", "…"], "againstEvidence": ["…"] },
+    "JP": { "result": "J|P", "confidence": 0-100, "forEvidence": ["…", "…"], "againstEvidence": ["…"] }
   },
   "candidateTypes": [
-    { "type": "XXXX", "rank": 1, "confidence": 60, "reason": "2~3문장 — 핵심 신호와 맥락" },
+    { "type": "XXXX", "rank": 1, "confidence": 60, "reason": "2~3문장 — 핵심 지표와 인용" },
     { "type": "YYYY", "rank": 2, "confidence": 48, "reason": "2~3문장" },
     { "type": "ZZZZ", "rank": 3, "confidence": 38, "reason": "2~3문장" }
   ],
-  "analysisExplanation": "5~8문장 — 순위 이유·가장 강한 신호·애매한 축·한계 (반말, 친구가 짚어주듯)",
-  "boundaryNote": "2~4문장 — 경계형·맥락 주의점",
-  "analysisLimitations": "3~5문장 — 데이터·오판 요인",
-  "communicationTips": ["4~5개 — 실제 카톡에 바로 쓸 말투·타이밍 팁(가능하면 예시 문장 포함)"],
-  "profileImageNote": "1~2문장 또는 빈 문자열",
-  "oneLineConclusion": "25~40자 한 문장 — 사용자가 캡처해서 친구에게 그대로 보내고 싶어질 만큼 찰진 한 줄. 상황을 콕 집고, MBTI 용어·퍼센트는 쓰지 않는다. 예: '당신이 싫어서가 아니라, 원래 카톡에 영혼을 안 싣는 사람이에요.'",
-  "keyEvidenceSummary": [{ "snippet": "실제 대화 문장 인용 + 상황 1~2문장", "axis": "EI", "insight": "해석 1~2문장" }],
+  "analysisExplanation": "5~7문장 — 가장 강한 지표, 애매한 축, 왜 이 판정인지 (반말)",
+  "boundaryNote": "2~3문장 — 이 판정이 흔들릴 조건",
+  "analysisLimitations": "2~4문장 — 데이터·오판 요인",
+  "communicationTips": ["4개 — 실제 카톡에 바로 쓸 말투·타이밍 팁"],
+  "keyEvidenceSummary": [
+    { "snippet": "실제 대화 문장 인용", "axis": "EI", "insight": "해석 1~2문장" }
+  ],
   "practicalTips": {
-    "emotionVsDirect": "3~4문장",
-    "effectiveCommunication": ["3~4개 — 그대로 보낼 수 있는 예시 문장 포함"],
-    "whenHurt": ["3~4개, 각 1~2문장"],
-    "conflictAvoid": ["3~4개, 각 1~2문장"],
-    "scheduling": ["3~4개, 각 1~2문장"]
+    "emotionVsDirect": "2~3문장",
+    "effectiveCommunication": ["3개 — 그대로 보낼 수 있는 예시 문장 포함"]
   },
   "relationshipAndCommunication": {
-    "summary": "4~6문장",
-    "whenInterested": "2~3문장 — 호감 있을 때 보이는 구체 신호(먼저 약속, 답장 텀, 질문 등)",
-    "whenUncomfortable": "2~3문장 — 선을 긋거나 식었을 때의 신호",
+    "summary": "3~5문장",
+    "whenInterested": "2~3문장 — 호감 있을 때 보이는 구체 신호",
+    "whenUncomfortable": "2~3문장 — 선을 긋거나 식었을 때",
     "whenClose": "2~3문장",
-    "inConflict": "2~3문장",
     "replyAndEmoji": "2~3문장 — 답장 속도·길이·이모티콘 습관",
-    "contactPreference": "2~3문장",
-    "tips": ["5~6개, 각 1~2문장"]
+    "tips": ["3~4개, 각 1문장"]
   },
-  "workAndRoutine": {
-    "summary": "4~5문장",
-    "tips": ["5~7개, 각 1~2문장"]
-  },
-  "cautionAndMisread": { "points": ["4~5개, 각 1~2문장"] },
-  "quotedInsights": [],
+  "profileImageNote": "프로필 사진이 있을 때만 1~2문장, 없으면 \"\"",
+  "oneLineConclusion": "25~40자 — 캡처해서 친구에게 보내고 싶은 한 줄. MBTI 용어·퍼센트 금지.",
   "tags": ["#태그1", "#태그2"]
 }
 
-축 confidence는 해당 축 판단 강도(0~100). 후보 3개 type은 서로 다르게. 1순위 confidence ≥ 2순위 ≥ 3순위. 빈 값 null/[].
-
-**중요**: forEvidence **축당 3개** 목표(부족하면 2개). againstEvidence **축당 1~2개**. keyEvidenceSummary **최대 5개**. quotedInsights는 비우거나 최대 3개(각 1~2문장). **문장·근거 중복 금지.**
-**문체**: 보고서체 금지 — 친구가 옆에서 짚어주듯 반말. 캡처 문장 인용 → 해석 → '호감 vs 예의' 판단 순서로. 과장·단정 금지. tags는 2~4개(공유 카드에 그대로 노출되는 짧은 성격 태그).`,
+규칙: trueFeelings 3개·copyPasteReplies 3개는 **정확히** 3개, 서로 다른 장면에서. 후보 3개 type은 서로 다르게(1순위 confidence ≥ 2순위 ≥ 3순위).
+문장·근거 중복 금지. 없는 값은 null/[]. signalMetrics 숫자를 셀 수 없으면 null + note "확인 불가".
+**금지**: 교과서식 MBTI 설명, 캡처에 없는 추측, 상대 비하, 지표 없는 판정.`,
   });
 
   return parts;
@@ -334,54 +403,54 @@ function buildFreeUserParts({
 
   parts.push({
     text:
-      `## 분석 대상\n이름: ${targetName || "미지정"}\n\n` +
-      `무료 빠른 추정: 캡처 이미지로 MBTI 방향과 짧은 요약만 제공합니다.\n\n` +
-      `이미지에서 대화와 프로필을 구분해 참고하세요.` +
+      `## 분석 대상\n이름: ${targetName || "미지정"}\n첨부: ${describeImageSet(images)}\n\n` +
+      `무료 맛보기: **온도·추정 유형·팩폭 한 줄**까지만 만듭니다. 판정(호감/어장)과 속마음·멘트는 쓰지 마세요.\n` +
+      `이미지에서 [A] 대화와 [B] 프로필을 구분해 참고하세요.` +
       (relationship || behaviorBlock
         ? buildContextHint(relationship) + behaviorBlock
-        : "\n\n(관계·행동 문항 없음 — **캡처 텍스트·말투만**으로 추정하세요. 신뢰도는 보수적으로 잡고 한계를 분명히 적으세요.)"),
+        : "\n\n(관계·행동 문항 없음 — **캡처의 말투·지표만**으로 추정하세요. 확신도는 보수적으로.)"),
   });
 
-  for (const img of images) {
+  images.forEach((img, i) => {
+    parts.push({ text: `\n${imageLabel(img, i, images.length)}` });
     parts.push({
       inlineData: {
         mimeType: img.mimeType || "image/jpeg",
         data: img.base64Data,
       },
     });
-  }
+  });
 
   parts.push({
     text: `\n## 출력 (JSON만)
-아래 키를 사용하세요. tier는 "free". 루트 mbtiType·confidence·confidenceLevel은 candidateTypes·axisAnalysis와 일치하게 쓰세요.
-**axisAnalysis** 각 축: forEvidence **3~4개**(캡처에서 본 구체 행동·말투, 항목당 1~2문장), againstEvidence **2개** 목표. 항목 간 문장 중복 금지.
+아래 키만 사용하세요. tier는 "free". 축별 분석·속마음·멘트 필드는 넣지 않습니다.
 
 {
   "tier": "free",
   "mbtiType": "1순위 4글자",
   "confidence": 52-78,
   "confidenceLevel": "MEDIUM|LOW",
-  "observedFeatures": ["관찰 신호 6개 이상, 각 1~2문장"],
-  "axisAnalysis": {
-    "EI": { "result": "E|I", "confidence": 0-100, "forEvidence": ["근거1", "근거2", "근거3", "근거4(선택)"], "againstEvidence": ["반대1", "반대2"] },
-    "SN": { "result": "S|N", "confidence": 0-100, "forEvidence": ["…", "…", "…", "…"], "againstEvidence": ["…", "…"] },
-    "TF": { "result": "T|F", "confidence": 0-100, "forEvidence": ["…", "…", "…", "…"], "againstEvidence": ["…", "…"] },
-    "JP": { "result": "J|P", "confidence": 0-100, "forEvidence": ["…", "…", "…", "…"], "againstEvidence": ["…", "…"] }
+  "attractionTemperature": 0-100,
+  "temperatureReason": "1~2문장 — 어떤 신호 때문에 이 온도인지(숫자·인용 포함)",
+  "oneLineConclusion": "25~40자 팩폭 한 줄 — 판정은 하지 않고 말투 특징만",
+  "hookQuote": { "quote": "가장 결정적인 상대 문장", "why": "왜 이 문장이 갈림길인지 1문장" },
+  "signalMetrics": {
+    "initiation": { "them": 4, "me": 2, "note": "1문장" },
+    "questions": { "them": 3, "me": 8, "note": "1문장" },
+    "replyTempo": { "label": "빠름|보통|느림|들쭉날쭉|확인불가", "note": "근거" },
+    "emojiDensity": { "label": "높음|보통|낮음|확인불가", "note": "근거" },
+    "addressShift": { "from": "", "to": "", "note": "" },
+    "openness": ["캡처 인용 포함, 최대 2개"],
+    "avoidance": ["캡처 인용 포함, 최대 2개"]
   },
   "candidateTypes": [
-    { "type": "XXXX", "rank": 1, "confidence": 58, "reason": "2~3문장 — 핵심 근거" },
-    { "type": "YYYY", "rank": 2, "confidence": 46, "reason": "2~3문장" },
-    { "type": "ZZZZ", "rank": 3, "confidence": 36, "reason": "2~3문장" }
+    { "type": "XXXX", "rank": 1, "confidence": 58, "reason": "1~2문장 — 지표 근거" },
+    { "type": "YYYY", "rank": 2, "confidence": 46, "reason": "1~2문장" }
   ],
-  "analysisExplanation": "5~8문장 — 순위 이유, 가장 강한 신호, 애매한 축, 한계 (쉬운 반말로)",
-  "boundaryNote": "2~4문장 — 경계형·맥락",
-  "analysisLimitations": "3~5문장 — 데이터·오판 요인",
-  "communicationTips": ["4~5개 — 실제 카톡에 바로 쓸 팁(예시 문장 포함)"],
-  "profileImageNote": "프로필 보조 신호 1~2문장 또는 빈 문자열",
   "tags": ["#태그1", "#태그2"]
 }
 
-**문체**: 보고서체 금지 — 친구가 짚어주듯 반말. 캡처 문장을 짧게 인용하고 '호감 vs 예의'로 해석. 단정·과장 금지.`,
+숫자를 셀 수 없으면 null + note "확인 불가". 문체는 반말. 캡처 문장을 짧게 인용해 근거를 붙인다.`,
   });
 
   return parts;

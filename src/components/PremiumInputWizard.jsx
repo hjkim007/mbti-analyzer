@@ -44,6 +44,8 @@ export default function PremiumInputWizard({
   imageCount,
   allBehaviorAnswered,
   formIncompleteHint,
+  /** 무료 결과의 잠금 CTA로 들어온 경우 — "이미 올린 캡처 그대로" 안내 */
+  isUpgrade = false,
 }) {
   const [step, setStep] = useState(0);
   const [fadeKey, setFadeKey] = useState(0);
@@ -162,17 +164,37 @@ export default function PremiumInputWizard({
               className="text-2xl font-extrabold leading-snug mb-3"
               style={{ color: "var(--mbti-warm-text)" }}
             >
-              그 사람과의
-              <br />
-              카톡 캡처를 올려주세요
+              {isUpgrade ? (
+                <>
+                  판정까지
+                  <br />
+                  한 걸음 남았어요
+                </>
+              ) : (
+                <>
+                  그 사람과의
+                  <br />
+                  카톡 캡처를 올려주세요
+                </>
+              )}
             </h2>
             <p
               className="text-sm mb-5 leading-relaxed"
               style={{ color: "var(--mbti-warm-text-muted)" }}
             >
-              분석할 상대와의 대화 스크린샷이에요.
-              <br />
-              여러 장 쌓일수록 흐름과 답장 텐션이 또렷해져요 (최대 {maxImages}장).
+              {isUpgrade ? (
+                <>
+                  방금 올린 캡처 그대로 써요. 다시 안 올려도 돼요.
+                  <br />
+                  위아래로 이어진 대화를 한 장만 더 넣으면 답장 텀까지 읽어요.
+                </>
+              ) : (
+                <>
+                  분석할 상대와의 대화 스크린샷이에요.
+                  <br />
+                  여러 장 쌓일수록 흐름과 답장 텐션이 또렷해져요 (최대 {maxImages}장).
+                </>
+              )}
             </p>
             <UploadCard
               images={images}
@@ -181,7 +203,8 @@ export default function PremiumInputWizard({
               onRemoveImage={onRemoveImage}
               onTargetNameChange={onTargetNameChange}
               maxImages={maxImages}
-              tierHint={`분석 전송 최대 ${MAX_IMAGES_SENT_PREMIUM}장(대표 샘플)`}
+              tierHint={`분석은 대표 ${MAX_IMAGES_SENT_PREMIUM}장까지`}
+              allowProfile
             />
           </div>
         )}

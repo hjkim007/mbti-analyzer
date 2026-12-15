@@ -97,6 +97,7 @@ export default function FreeInputPanel({
           onTargetNameChange={onTargetNameChange}
           maxImages={maxImages}
           tierHint="캡처만으로 1분 추정"
+          allowProfile={false}
         />
         <AnalyzeButton
           canAnalyze={canAnalyze}

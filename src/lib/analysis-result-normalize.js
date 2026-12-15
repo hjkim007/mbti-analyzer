@@ -1,4 +1,5 @@
 import { ANALYSIS_MODE } from "./analysis-tier";
+import { normalizeCrushCore } from "./some-signals";
 
 /**
  * Gemini가 새 스키마(observedFeatures, axisAnalysis, candidateTypes 등)만 반환해도
@@ -139,6 +140,10 @@ export function normalizeGeminiAnalysisResult(raw, opts = {}) {
   }
 
   const merged = { ...raw };
+
+  /** 썸 리포트 코어(온도·판정·속마음·멘트·타이밍) — 두 티어 공통 정리 */
+  Object.assign(merged, normalizeCrushCore(raw));
+
   const sorted = Array.isArray(raw.candidateTypes)
     ? [...raw.candidateTypes].sort(
         (a, b) => (Number(a.rank) || 99) - (Number(b.rank) || 99),
@@ -232,10 +237,10 @@ export function normalizeGeminiAnalysisResult(raw, opts = {}) {
     if (!merged.lockedPreview?.labels) {
       merged.lockedPreview = {
         labels: [
-          "이 사람, 호감일까 예의일까 판정",
-          "답장이 짧은 진짜 이유(답장 텐션 해부)",
-          "이 유형에게 바로 통하는 말투 3개",
-          "1·2·3순위 유형 비교와 선택 이유",
+          "어장 vs 호감 판정",
+          "저 말의 진짜 속마음 3줄",
+          "지금 보내면 먹히는 카톡 멘트 3선",
+          "공략 타이밍 · 절대 하면 안 되는 1가지",
         ],
       };
     }

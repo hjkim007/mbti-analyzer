@@ -19,6 +19,7 @@ import {
   normalizeAnalysisMode,
 } from "@/lib/analysis-tier";
 import { softenOverallConfidenceForDisplay } from "@/lib/result-confidence";
+import { normalizeCrushCore } from "@/lib/some-signals";
 import { sanitizeAlternativeTypes } from "@/lib/alternative-types-sanitize";
 import { isDevModeClient } from "@/lib/dev-mode";
 
@@ -71,6 +72,8 @@ export default function HomeContent() {
       emoji: result.emoji || "🤔",
       title: result.title || "",
       color: result.color || "#FEE500",
+      /** 썸 코어: 호감 온도·지표·판정·속마음·멘트·타이밍 */
+      ...normalizeCrushCore(result),
       confidence,
       confidenceDisplay: softenOverallConfidenceForDisplay(confidence),
       confidenceLevel: result.confidenceLevel || "LOW",
@@ -289,6 +292,7 @@ export default function HomeContent() {
 
   const useWarmShell =
     analysis.stage === "main" ||
+    analysis.stage === "result" ||
     (analysis.stage === "payment" && analysis.flowPhase === "input");
 
   const loadingMode = analysis.isDeepTab
@@ -385,6 +389,7 @@ export default function HomeContent() {
               imageCount={analysis.imageCount}
               allBehaviorAnswered={analysis.allBehaviorAnswered}
               formIncompleteHint={analyzeFormHint}
+              isUpgrade={analysis.fromFreeResult}
             />
           </div>
         )}
