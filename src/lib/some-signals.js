@@ -333,6 +333,69 @@ export function normalizeHookQuote(raw) {
 }
 
 /**
+ * 유료 ②: 사용자가 적은 '그 순간' 정밀 해부 + 속마음 3줄
+ * { moment, anatomy, truthLines[3] }
+ */
+export function normalizeSituationDeepDive(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const moment = str(raw.moment).slice(0, 200);
+  const anatomy = str(raw.anatomy).slice(0, 800);
+  const truthLines = Array.isArray(raw.truthLines)
+    ? raw.truthLines.map(str).filter(Boolean).slice(0, 3)
+    : [];
+  if (!moment && !anatomy && truthLines.length === 0) return null;
+  return { moment, anatomy, truthLines };
+}
+
+/** 무료: "네가 적은 그 상황까지 넣으면…" 한 줄 후킹 */
+export function normalizeSituationTease(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const moment = str(raw.moment).slice(0, 140);
+  const line = str(raw.line).slice(0, 320);
+  return moment || line ? { moment, line } : null;
+}
+
+/** 코드 룰북 선계산 요약(화면·검증 공유용 — 필요한 필드만) */
+export function normalizeCodeSummary(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const flags = Array.isArray(raw.flags)
+    ? raw.flags
+        .filter((f) => f && typeof f === "object")
+        .map((f) => ({
+          code: str(f.code),
+          label: str(f.label),
+          meaning: str(f.meaning),
+          verdictHint: str(f.verdictHint),
+        }))
+        .filter((f) => f.code || f.label)
+        .slice(0, 5)
+    : [];
+  const numOrNull = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.round(n) : null;
+  };
+  return {
+    relationLabel: str(raw.relationLabel),
+    knownPeriodLabel: str(raw.knownPeriodLabel),
+    closenessLabel: str(raw.closenessLabel),
+    myMbti: str(raw.myMbti),
+    targetMbti: str(raw.targetMbti),
+    targetMbtiKnown: Boolean(raw.targetMbtiKnown),
+    behaviorTemperature: numOrNull(raw.behaviorTemperature),
+    behaviorScore: numOrNull(raw.behaviorScore),
+    coverage: numOrNull(raw.coverage),
+    temperatureCap: numOrNull(raw.temperatureCap),
+    capApplied: Boolean(raw.capApplied),
+    verdictHint: str(raw.verdictHint),
+    storyMoment: str(raw.storyMoment),
+    mbtiNotes: Array.isArray(raw.mbtiBaseline?.notes)
+      ? raw.mbtiBaseline.notes.map(str).filter(Boolean).slice(0, 4)
+      : [],
+    flags,
+  };
+}
+
+/**
  * 썸 리포트 코어 필드 한 번에 정리 (서버 정규화·클라이언트 정규화 공용)
  * 값이 없는 항목은 키를 만들지 않는다.
  */
@@ -366,6 +429,29 @@ export function normalizeCrushCore(raw) {
 
   const hook = normalizeHookQuote(raw.hookQuote);
   if (hook) out.hookQuote = hook;
+
+  const deepDive = normalizeSituationDeepDive(raw.situationDeepDive);
+  if (deepDive) out.situationDeepDive = deepDive;
+
+  const tease = normalizeSituationTease(raw.situationTease);
+  if (tease) out.situationTease = tease;
+
+  const replyToneNote = str(raw.replyToneNote);
+  if (replyToneNote) out.replyToneNote = replyToneNote.slice(0, 300);
+
+  const codeSummary = normalizeCodeSummary(raw.codeSummary);
+  if (codeSummary) out.codeSummary = codeSummary;
+
+  if (raw.temperatureCap && typeof raw.temperatureCap === "object") {
+    const capNum = Number(raw.temperatureCap.value);
+    out.temperatureCap = {
+      value: Number.isFinite(capNum) ? Math.round(capNum) : null,
+      requested: Number.isFinite(Number(raw.temperatureCap.requested))
+        ? Math.round(Number(raw.temperatureCap.requested))
+        : null,
+      applied: Boolean(raw.temperatureCap.applied),
+    };
+  }
 
   return out;
 }

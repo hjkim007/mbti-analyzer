@@ -27,7 +27,7 @@ export default function TierPickScreen({
               color: "var(--mbti-warm-accent)",
             }}
           >
-            💬 카톡 캡처 1장이면 끝
+            💬 카톡 캡처 1장부터 시작
           </span>
         </div>
         <h1
@@ -125,7 +125,7 @@ export default function TierPickScreen({
           <span className="ml-auto text-[15px] font-black text-gray-900">→</span>
         </div>
         <p className="mt-0.5 text-[11.5px] font-semibold text-gray-800/80">
-          캡처 1장 + 5문항(15초) · 온도까지 무료 (남은 {remaining}회)
+          캡처 1~3장 + 8문항(30초) · 온도까지 무료 (남은 {remaining}회)
         </p>
       </button>
 
@@ -140,7 +140,7 @@ export default function TierPickScreen({
             ✨
           </span>
           <p className="text-[13.5px] font-extrabold" style={{ color: "var(--mbti-warm-text)" }}>
-            정밀 리포트 <span className="text-[11px] font-bold text-gray-500">대화 최대 5장</span>
+            정밀 리포트 <span className="text-[11px] font-bold text-gray-500">대화 최대 8장</span>
           </p>
           <span
             className="ml-auto text-[12.5px] font-black px-2 py-0.5 rounded-full"
@@ -165,9 +165,9 @@ export default function TierPickScreen({
         </p>
         <ol className="space-y-1.5">
           {[
-            ["1", "카톡 캡처 올리기", "말풍선·시간·이모지까지 그대로"],
-            ["2", "현실 맥락 5문항", "만남·오프 온도·연락 주도권 — 버튼 5번"],
-            ["3", "호감 온도 → 판정", "무료는 온도까지, 판정은 유료"],
+            ["1", "배경·MBTI + 카톡 캡처", "만난 경로·친밀도·말풍선 그대로"],
+            ["2", "행동 8문항 + 그 순간 한 줄", "현실 행동·모순 신호·헷갈린 장면"],
+            ["3", "호감 온도 → 판정", "무료는 온도까지, 판정은 정밀 리포트"],
           ].map(([n, t, d]) => (
             <li key={n} className="flex items-start gap-2">
               <span

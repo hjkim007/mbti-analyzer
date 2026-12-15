@@ -23,7 +23,7 @@ export default function PaymentModal({
   const desc = fromResult
     ? "지금 본 캡처·답변 그대로, 판정까지 한 번에 정리해요"
     : isDeepTab
-      ? "대화 최대 5장으로 판정까지 한 번에 정리해요"
+      ? "대화 최대 8장으로 판정까지 한 번에 정리해요"
       : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. 판정까지 보려면 결제해 주세요`;
 
   return (
@@ -62,10 +62,10 @@ export default function PaymentModal({
           </div>
           <ul className="space-y-1.5 mb-2.5">
             {[
-              "어장 vs 호감 판정 + 근거 3개",
-              "저 말의 진짜 속마음 3줄",
-              "지금 보내면 먹히는 멘트 3선",
-              "공략 타이밍 · 절대 하면 안 되는 1가지",
+              "어장 vs 진심 최종 판정 + 근거 3개",
+              "네가 적은 '그 순간' 정밀 해부 + 속마음 3줄",
+              "내 MBTI 말투 맞춤 카톡 멘트 3선",
+              "지금 하면 안 되는 행동 1가지 + 공략 타이밍",
             ].map((t) => (
               <li key={t} className="flex items-start gap-1.5 text-[11.5px] text-gray-700 leading-snug">
                 <span className="text-amber-600 font-bold shrink-0">✓</span>

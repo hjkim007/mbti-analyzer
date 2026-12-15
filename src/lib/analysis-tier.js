@@ -1,19 +1,40 @@
 /**
- * Free(빠른 추정) / Premium(심층 리포트) 티어 상수 및 서버 검증
+ * Free(무료 맛보기) / Premium(정밀 리포트) 티어 상수 및 서버 검증
  * — 클라이언트·API 라우트에서 공통 사용
  *
  * 비용: Free는 Gemini를 **짧은 출력 전용 스키마**로만 호출(풀 리포트 미생성).
  * Premium은 별도 풍부 스키마로 호출한다.
+ *
+ * 이미지 정책(설계서 v2 [D]):
+ * - 무료: 대화 캡처 1~3장 (+ 프로필 1장 선택) = 최대 4장
+ * - 유료: 대화 캡처 최대 8장 (+ 프로필 1장 선택) = 최대 9장
  */
 
-/** 디바이스당 무료 Free 분석 횟수 */
+/** 디바이스당 무료 분석 횟수 */
 export const FREE_LIMIT = 3;
 
-export const MAX_IMAGES_FREE = 1;
-/** 업로드 상한(UI) */
-export const MAX_IMAGES_PREMIUM = 5;
-/** 실제 Gemini로 전송하는 프리미엄 캡처 상한 — 토큰·지연 절감 */
-export const MAX_IMAGES_SENT_PREMIUM = 5;
+/** 대화 캡처 상한 (무료 / 유료) */
+export const MAX_IMAGES_FREE = 3;
+export const MAX_IMAGES_PREMIUM = 8;
+
+/** 상대 프로필 사진은 무료·유료 모두 1장까지 */
+export const MAX_PROFILE_IMAGES = 1;
+
+/** 실제 Gemini로 전송하는 상한(대화 캡처 + 프로필) */
+export const MAX_IMAGES_SENT_FREE = MAX_IMAGES_FREE + MAX_PROFILE_IMAGES; // 4
+export const MAX_IMAGES_SENT_PREMIUM = MAX_IMAGES_PREMIUM + MAX_PROFILE_IMAGES; // 9
+
+/** 티어별 대화 캡처 상한 */
+export function chatImageCap(mode) {
+  return normalizeAnalysisMode(mode) === ANALYSIS_MODE.PREMIUM
+    ? MAX_IMAGES_PREMIUM
+    : MAX_IMAGES_FREE;
+}
+
+/** 티어별 전체(대화+프로필) 상한 */
+export function totalImageCap(mode) {
+  return chatImageCap(mode) + MAX_PROFILE_IMAGES;
+}
 
 export const ANALYSIS_MODE = {
   FREE: "free",
@@ -35,38 +56,48 @@ export function normalizeAnalysisMode(raw) {
  * @param {{ mode: string, images: unknown[], memo?: string }} p
  * @returns {{ ok: true } | { ok: false, status: number, error: string, message: string, freeCount?: { used: number, remaining: number } }}
  */
-export function validateAnalysisRequest({ mode, images, memo }) {
+export function validateAnalysisRequest({ mode, images }) {
   const list = Array.isArray(images) ? images : [];
-  const memoTrim = (memo && String(memo).trim()) || "";
   const m = normalizeAnalysisMode(mode);
+  const chatCap = chatImageCap(m);
 
-  if (m === ANALYSIS_MODE.FREE) {
-    if (list.length < 1 || list.length > MAX_IMAGES_FREE) {
-      return {
-        ok: false,
-        status: 400,
-        error: "INVALID_INPUT",
-        message: `빠른 추정은 캡처 ${MAX_IMAGES_FREE}장 이하로 올려주세요`,
-      };
-    }
-    if (memoTrim.length > 0) {
-      return {
-        ok: false,
-        status: 400,
-        error: "INVALID_INPUT",
-        message:
-          "무료 빠른 추정에서는 캡처만 사용해요. 관계·소통 리포트는 프리미엄 탭에서 선택 입력할 수 있어요",
-      };
-    }
-  } else {
-    if (list.length < 1 || list.length > MAX_IMAGES_PREMIUM) {
-      return {
-        ok: false,
-        status: 400,
-        error: "INVALID_INPUT",
-        message: `프리미엄 리포트는 캡처 1~${MAX_IMAGES_PREMIUM}장이 필요해요`,
-      };
-    }
+  const chat = list.filter((i) => i?.role !== "profile");
+  const profile = list.filter((i) => i?.role === "profile");
+
+  if (chat.length < 1) {
+    return {
+      ok: false,
+      status: 400,
+      error: "INVALID_INPUT",
+      message: "카톡 대화 캡처가 1장 이상 필요해요",
+    };
+  }
+  if (chat.length > chatCap) {
+    return {
+      ok: false,
+      status: 400,
+      error: "INVALID_INPUT",
+      message:
+        m === ANALYSIS_MODE.PREMIUM
+          ? `대화 캡처는 최대 ${chatCap}장까지예요`
+          : `무료는 대화 캡처 ${MAX_IMAGES_FREE}장까지예요 (더 보려면 정밀 리포트)`,
+    };
+  }
+  if (profile.length > MAX_PROFILE_IMAGES) {
+    return {
+      ok: false,
+      status: 400,
+      error: "INVALID_INPUT",
+      message: "프로필 사진은 1장까지예요",
+    };
+  }
+  if (list.length > chatCap + MAX_PROFILE_IMAGES) {
+    return {
+      ok: false,
+      status: 400,
+      error: "INVALID_INPUT",
+      message: `이미지는 최대 ${chatCap + MAX_PROFILE_IMAGES}장(대화 ${chatCap} + 프로필 1)까지예요`,
+    };
   }
 
   return { ok: true };

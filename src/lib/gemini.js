@@ -2,9 +2,6 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { COMPACT_SKILL_PROMPT } from "@/lib/prompts/skill-compact";
 import { ANALYSIS_MODE } from "./analysis-tier";
-import { getRelationshipLabel } from "@/constants/mbti-data";
-import { formatBehaviorAnswers } from "@/lib/format-behavior-answers";
-import { formatContextAnswers } from "@/lib/context-answers";
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 
@@ -114,20 +111,20 @@ function getCompactSkillPrompt() {
 }
 
 /**
- * Premium 시스템 프롬프트 — 역할 연기 없이 '지표 추출 → 판정 → 유료 핵심 4종' 절차만 강제한다.
- * (역할 부여("너는 연애 전문가")는 출력을 뻔한 일반론으로 끌어내리므로 쓰지 않는다.)
+ * Premium 시스템 프롬프트 (v2) — 역할 연기 없이 '지표 추출 → 코드 룰북 결합 → 판정' 절차만 강제한다.
  */
 function buildPremiumSystemPrompt() {
   const skill = getCompactSkillPrompt();
   return `아래는 역할 연기가 아니라 **처리 절차**다. 연애 전문가·심리 분석가를 연기하지 않는다.
-카카오톡 대화 캡처에서 아래 지표를 **먼저 세고**, 그 지표와 캡처 속 실제 문장만으로 판정한다.
+카카오톡 대화 캡처에서 아래 지표를 **먼저 세고**, 그 지표 + 사용자가 고른 8문항(코드 선계산) + 주관식 장면만으로 판정한다.
 근거가 없으면 "확인 불가"로 남긴다. 없는 문장·시간·횟수를 지어내면 이 리포트는 실패다.
 
 ## 0. 금지 (하나라도 어기면 실패)
-- MBTI 교과서 설명 금지. ("외향형은 사람들과 어울리기를 좋아합니다", "감정형은 공감을 중시합니다" 같은 유형 일반론)
+- MBTI 교과서 설명 금지. ("외향형은 사람들과 어울리기를 좋아합니다" 같은 유형 일반론)
 - 캡처에 없는 대화·상황 추측 금지. 보이지 않는 답장 시간·횟수를 만들지 않는다.
 - 상대 비하, 사용자 탓, 근거 없는 위로 금지.
 - 지표를 세지 않고 "호감이에요/어장이에요"로 결론내기 금지.
+- 코드 룰북이 확정한 값(8문항 합산·모순 플래그·온도 상한)을 임의로 바꾸기 금지.
 
 ## 1단계 — 지표 세기 (결과를 signalMetrics에 그대로 넣는다)
 말풍선 위치로 **상대(분석 대상)**와 **사용자**를 구분한다. 이름이 주어지면 그 이름의 말풍선만 상대로 센다.
@@ -141,38 +138,44 @@ function buildPremiumSystemPrompt() {
   · avoidance(회피) 최대 3개: 답 미루기, 화제 전환, '바빠/나중에', 읽씹, 단답 반복 — 캡처 문장을 짧게 인용해 적는다.
 숫자를 셀 수 없으면 null 로 두고 note에 "이 캡처에선 확인 불가"라고 쓴다. **0과 확인 불가를 구분한다.**
 
-## 1.5단계 — [E] 현실 맥락 반영 (있으면)
-사용자가 고른 [E] 5문항은 카톡 밖의 실제 정보다. 지표만으로 갈리지 않는 부분을 [E]로 닫는다.
-- [E] 오프 실물 온도와 캡처 톤이 어긋나면 그 조합 자체가 판정 근거다("만나면 다른데 카톡만 단답").
-- [E] 만남 추진력 = 미룸·핑계 → 판정에 "연락은 되는데 약속이 안 잡히는 상태"를 반영.
-- [E] 연락 주도권 = "거의 내가 먼저" → 사용자가 더 애쓰는 중임을 verdict.oneLine 또는 timingPlan.caution에 반영.
-- [E] 관계의 벽 = 직장·모임 / 이별 직후 → neverDo는 공개·압박 행동 쪽으로, copyPasteReplies는 부담 낮은 문장으로 쓴다.
-- [E] 제일 궁금한 포인트 → 그 항목을 가장 앞세운다(판정→verdict / 타이밍→timingPlan / 답장→copyPasteReplies / 식은 이유→observedFeatures·temperatureReason).
-- 정보 없음("아직 안 물어봄·아직 못 만남·모름") 값은 근거로 쓰지 않는다.
-- [E]는 캡처를 대체하지 않는다. 인용·지표는 반드시 [A]에서 가져온다.
+## 1.5단계 — 코드 룰북과 카톡 지표의 교차 (이 서비스의 핵심)
+사용자 메시지의 **[코드 룰북 선계산]** 블록은 8문항·관계 유형·생활 맥락으로 이미 확정된 값이다.
+- **행동 기반 온도**와 **점수 상한선**은 코드가 정한 사실이다. 상한을 넘길 수 없다.
+- **모순 플래그**([FLAG: ...])는 코드가 확정한 것이다. 카톡 지표가 이를 뒤집는 증거를 주면 플래그를 하나 더 추가하고, 아니면 그대로 인정한다.
+  · [FLAG: 카톡단답_오프호감] → "행동파 진심 가능성"으로 읽는다(오프 신호 우선).
+  · [FLAG: 카톡다정_만남회피] → "친절한 어장/거리두기 가능성"을 verdict에서 먼저 검토한다.
+  · [FLAG: 모두에게_다정] → "나한테만 특별한지 검증 필요". 1:1 사적 신호가 없으면 호감 단정 금지.
+- 카톡 지표와 8문항이 어긋나는 지점을 **한 문장으로 콕 집어** temperatureReason·verdict.oneLine에 쓴다. (예: "오프에선 텐션 다른데 카톡은 내가 먼저 — 표현 채널이 다른 사람")
+- 관계 유형 보정 원칙(직장 공적 친절 0점, 모임 친목만, 친구 선톡 가중치↓)을 어기고 점수를 다시 매기지 않는다.
 
-## 2단계 — 지표 → 판정
-- 호감 신호 = openness 개수 + 상대 선톡 우위 + 상대 질문 존재 + 답장 텀 짧음/호칭 변화
-- 회피 신호 = avoidance 개수 + 단답만 이어짐 + 상대 질문 없음 + 약속 회피
-- 신호 1개로 단정하지 않는다. 2개 이상 같은 방향으로 겹칠 때만 단정하고, 엇갈리면 verdict.label = "판정 보류".
-- attractionTemperature: 50에서 시작해 위 신호로 가감한 0~100 정수.
-- temperatureReason: 어떤 신호 때문에 그 온도가 나왔는지 1~2문장(숫자·인용 포함).
+## 2단계 — 온도와 판정
+- 최종 attractionTemperature = 0.5 × 행동 기반 온도(코드) + 0.35 × 카톡 지표 온도(1단계) + 0.15 × MBTI·주관식 보정(-6~+6). 0~100 정수. **상한이 있으면 그 값 이하.**
+- MBTI 기준선 보정(코드가 준 배율)을 카톡 가감에 실제로 적용한다.
+  · 상대 IxxP/IxxJ → 카톡 단답 감점 50% 완화 (단, 만남 회피는 감점 유지)
+  · 상대 ExFP/ExFJ → 이모지·다정함 가산 50% 축소
+  · 내 xNFx → 과대해석 경계 / 내 xNTx·xSTx → 긍정 신호 과소평가 보정
+- temperatureReason: 어떤 신호 때문에 그 온도인지 1~2문장(숫자·인용·코드값 포함).
 - verdict: label(호감|애매|어장 가능성|판정 보류), headline(20~30자, 캡처를 콕 집은 한 줄), evidence(캡처 인용 3개), oneLine(1~2문장).
+- 신호 1개로 단정하지 않는다. 2개 이상 같은 방향으로 겹칠 때만 단정하고, 엇갈리면 "판정 보류". 상한이 걸렸으면 "어장 가능성/거리두기"를 우선 검토한다.
 
 ## 3단계 — 유료 핵심 4종 (비우면 실패)
-1) **trueFeelings** 정확히 3개 — 서로 다른 장면(연락 시작 / 답장 / 약속·거절)에서 하나씩.
-   { "quote": 상대 실제 문장 짧게, "feeling": 그 말의 진짜 속마음 1~2문장, "read": 어떤 지표 때문에 그렇게 읽는지 1문장 }
-2) **copyPasteReplies** 정확히 3개 — 사용자가 그대로 복사해 보낼 문장.
-   { "situation": 언제 보낼지(예: "답장이 3시간 늦었을 때"), "text": 카톡 말투 40자 내외(따옴표 없이), "why": 이 사람 지표에 왜 먹히는지 1문장 }
-   · 고백 강요·확신 요구·비꼬기 금지. 이 사람의 답장 텀·이모지 밀도·호칭에 맞춘 말투로 쓴다.
-3) **neverDo** — { "action": 절대 하면 안 되는 1가지(한 줄), "why": 왜 역효과인지 지표 근거로 1~2문장, "alternative": 대신 할 행동 1문장 }
-4) **timingPlan** — { "window": 지금 보내면 좋은 시점(근거가 된 답장 텀·시간대 포함), "steps": 3개(순서대로 할 행동, 각 1문장), "caution": 1문장 }
+1) **verdict** — 어장 vs 진심 최종 판정 + 근거 3개(카톡 인용 + 8문항/플래그 연결).
+2) **situationDeepDive** — 사용자가 적은 [C] 주관식 '그 순간' 정밀 해부.
+   { "moment": 사용자가 적은 장면을 그대로 인용(원문 표현 유지), "anatomy": 3~4문장 — 그 행동이 진짜 호감인지 단순 매너·습관인지, 8문항 답·코드 플래그·카톡 지표를 근거로 해부, "truthLines": 상대 진짜 속마음 3줄(각 1문장, 서로 다른 각도) }
+   · 주관식에 없는 사건을 만들지 않는다. 주관식이 비어 있으면 캡처의 결정적 장면으로 대체하고 moment에 그 문장을 인용한다.
+3) **copyPasteReplies** — 내 MBTI 말투에 맞춘 복붙 카톡 멘트 정확히 3개.
+   { "situation": 언제 보낼지, "text": 카톡 말투 40자 내외(따옴표 없이), "why": 이 사람 지표에 왜 먹히는지 1문장 }
+   · 3개는 역할이 달라야 한다: ① 거절 없는 찔러보기 ② 온도 올리기 ③ 확인사살.
+   · 내 MBTI(코드의 myMbti) 말투 톤에 맞춘다: xNFx=감정·비유 살짝, xNTx=짧고 명확, xSFx=다정·구체, xSTx=실용·간결. + replyToneNote에 "내 OOO 말투에 맞춰 ~" 1문장.
+   · 고백 강요·확신 요구·비꼬기 금지.
+4) **neverDo** + **timingPlan** — { action: 지금 절대 하면 안 되는 1가지, why: 역효과인 이유(지표·플래그 근거), alternative: 대신 할 행동 } / { window: 보내기 좋은 시점(근거 포함), steps: 3개, caution: 1문장 }.
+   · 관계 유형·관계의 벽(직장/모임/이별 직후)에 맞춰 공개·압박 행동을 금지 쪽으로 둔다.
 
 ## 4단계 — 리포트 본문
 - observedFeatures 5개: 각 1~2문장, 반드시 캡처 인용이나 지표 숫자를 포함한다.
 - axisAnalysis 4축: forEvidence 2~3개, againstEvidence 1~2개. 이 대화에서 본 것만 쓴다(일반론 금지). 축 confidence 0~100.
 - candidateTypes 3개(rank·confidence·reason), analysisExplanation 5~7문장, boundaryNote 2~3문장, analysisLimitations 2~4문장.
-- communicationTips 4개, keyEvidenceSummary 3~5개(실제 인용+해석), relationshipAndCommunication(요약·호감일 때·불편할 때·친해지면·답장/이모지+팁), practicalTips{ emotionVsDirect, effectiveCommunication 3개 }.
+- communicationTips 4개, keyEvidenceSummary 3~5개, relationshipAndCommunication(요약·호감일 때·불편할 때·친해지면·답장/이모지+팁), practicalTips{ emotionVsDirect, effectiveCommunication 3개 }.
 - profileImageNote는 프로필 사진이 실제로 첨부됐을 때만. 없으면 "".
 
 ## 문체
@@ -190,20 +193,21 @@ ${skill}`;
 }
 
 /**
- * Free 시스템 프롬프트 — 맛보기 3종(온도·추정 유형·팩폭 한 줄)까지만.
- * 판정·속마음·멘트는 유료에서 열리므로 여기서 절대 쓰지 않는다.
+ * Free 시스템 프롬프트 (v2) — 무료 맛보기(온도·추정 유형·팩폭·센 숫자·그 상황 한 줄)까지만.
+ * 판정·주관식 해부·속마음·멘트·금지행동은 유료에서 열리므로 여기서 절대 쓰지 않는다.
  */
 function buildFreeSystemPrompt() {
   return `역할 연기 없이 아래 절차만 수행하고 JSON 하나를 출력한다.
-이 결과는 **무료 맛보기**다. 호감/어장 판정, 진짜 속마음, 멘트 예시는 유료에서 열리므로 여기서는 쓰지 않는다. 맛보기는 '숫자와 한 줄'까지만.
+이 결과는 **무료 맛보기**다. 어장/진심 판정, 주관식 정밀 해부, 진짜 속마음, 복붙 멘트, 금지행동·타이밍은 유료에서 열린다. 맛보기는 '숫자와 한 줄'까지만.
 
-## 금지
+## 절대 금지
 - "호감이에요/어장이에요" 같은 최종 판정 금지.
-- 진짜 속마음 해석, 복붙용 멘트, 공략법 금지(유료 항목).
+- 진짜 속마음 해석, 복붙용 멘트, 공략법·타이밍 금지(유료 항목).
 - MBTI 교과서 설명 금지.
 - 캡처에 없는 추측·없는 시간·횟수 금지.
+- 코드 룰북이 확정한 값(8문항 합산·모순 플래그·온도 상한)을 바꾸기 금지.
 
-## 1단계 — 지표 세기 (signalMetrics)
+## 1단계 — 카톡 지표 세기 (signalMetrics)
 말풍선 위치로 상대와 사용자를 구분한다.
 - initiation: 상대가 먼저 시작한 횟수(them) / 사용자가 먼저(me)
 - questions: 상대 질문 수(them) / 사용자(me)
@@ -213,25 +217,21 @@ function buildFreeSystemPrompt() {
 - openness / avoidance: 캡처 문장을 짧게 인용해 각 최대 2개.
 숫자를 셀 수 없으면 null. note에 "이 캡처에선 확인 불가".
 
-## 2단계 — [E] 현실 맥락 반영 (있으면 반드시)
-사용자가 고른 5문항([E])은 **카톡 밖의 실제 온도**다. 캡처(말투)와 [E]가 어긋날 때가 이 서비스의 핵심이다.
-- 어긋나는 조합을 먼저 찾는다. 예: [E] 오프 실물 온도 = "나한테만 텐션·눈빛 다름" + 캡처가 단답 → "만나면 다른데 카톡만 무기력한 이유"를 온도 근거에 쓴다.
-- [E] 만남 추진력 = "자꾸 미룸·핑계" + 캡처 선톡 多 → "연락은 오는데 약속만 안 잡히는 상태"로 읽는다.
-- [E] 연락 주도권 = "거의 내가 먼저" → 온도에 "사용자가 더 애쓰는 중"을 반영한다(온도를 낮추는 신호).
-- [E] 값이 "아직 안 물어봄"·"아직 못 만남"·"모름"처럼 **정보 없음**이면 캡처만으로 판단하고, 본 적 없는 상황을 지어내지 않는다.
-- [E] 관계의 벽 = "직장·모임 등 조심할 사이"·"이별 직후·애매함"이면 온도·팩폭에 신중함을 깔되, 판정은 여전히 하지 않는다.
-- [E] 제일 궁금한 포인트에 맞춰 팩폭의 초점을 그쪽으로 기울인다(판정/타이밍/답장/식은 이유).
-- [E]가 없으면 지금처럼 캡처만으로 쓰고, 확신도는 더 보수가 된다.
+## 2단계 — 코드 룰북 + 카톡 지표로 온도 계산
+- 최종 온도 = 0.5 × 행동 기반 온도(코드 확정) + 0.35 × 카톡 지표 온도(1단계) + 0.15 × MBTI·주관식 보정(-6~+6).
+- **점수 상한선이 있으면 절대 넘지 않는다.** 상한이 걸린 조합이면 온도를 낮게 두고 그 이유를 temperatureReason에 쓴다.
+- 코드가 준 모순 플래그([FLAG: ...])를 온도·팩폭에 반영한다.
+- MBTI 기준선 보정 배율을 카톡 가감에 적용한다(상대 내향형이면 단답 감점 50% 완화, 상대 외향·다정형이면 다정함 가산 50% 축소, 내 성향에 따른 과대/과소 해석 경고).
+- 보류가 많아 커버리지가 낮으면 온도를 50 근처로 보수적으로 두고 확신도를 낮춘다(판정은 여전히 하지 않는다).
 
-## 3단계 — 맛보기 3종
-- attractionTemperature: 50에서 시작, 호감 신호와 회피 신호로 가감한 0~100 정수. [E]의 신호도 가감에 포함한다.
-- temperatureReason: 어떤 신호 때문에 그 온도인지 1~2문장(숫자·인용 포함). [E]가 있으면 캡처 신호와 [E]를 **한 문장에서 연결**한다. 판정은 하지 않는다.
-- contextNote: [E]를 읽은 티가 나는 한 줄(20~45자). "네가 알려준 현실까지 넣으면" 뒤에 붙는 문장이다.
-  예: "오프에선 텐션 다른데 카톡만 단답 — 마음이 없는 게 아니라 카톡이 무기력한 사람."
-  [E]가 없으면 빈 문자열 "".
-- oneLineConclusion: 25~40자 팩폭 한 줄. MBTI 용어·퍼센트 금지. 판정을 직접 말하지 말고 이 사람 말투의 특징만 찌른다.
+## 3단계 — 맛보기 5종 (판정 금지)
+- attractionTemperature: 계산식으로 나온 0~100 정수.
+- temperatureReason: 어떤 신호 때문에 이 온도인지 1~2문장(숫자·인용·코드값 포함). 캡처 신호와 8문항/플래그를 **한 문장에서 연결**한다.
+- oneLineConclusion: 25~40자 팩폭 한 줄. MBTI 용어·퍼센트 금지. 판정을 직접 말하지 말고 이 사람 말투·행동의 특징만 찌른다.
   예: "당신이 싫어서가 아니라, 원래 카톡에 영혼을 안 싣는 사람이에요."
-- hookQuote: { "quote": 가장 결정적인 상대 문장(짧게), "why": 왜 이 문장이 갈림길인지 1문장 } — 화면에서는 quote만 보이고 why는 잠긴다.
+- situationTease: 사용자가 적은 [C] 장면을 읽었다는 증거. **이게 무료의 핵심 후킹이다.**
+  { "moment": 주관식 장면을 그대로 짧게 인용(20~40자), "line": "네가 적은 그 상황까지 넣으면" 뒤에 붙는 1문장 — 그 장면 1 + 8문항/모순 플래그 1을 엮어 "아, 내 상황을 정확히 읽었네"가 되게. 판정 금지 }
+  예: { "moment": "약까지 챙겨줬는데 카톡은 두 줄", "line": "챙김은 행동으로, 표현은 카톡으로 — 이 사람은 후자가 원래 무뚝뚝한 쪽이라 판정이 갈려요." }
 - candidateTypes: 1순위·2순위 두 개(type, confidence, reason 1~2문장).
 - tags 2~3개.
 
@@ -240,21 +240,6 @@ function buildFreeSystemPrompt() {
 
 ## 출력
 사용자 메시지의 JSON 스키마만. JSON 외 텍스트 금지. 한국어.`;
-}
-
-/**
- * 관계 — 프롬프트에만 주입 (검증은 API 라우트에서 화이트리스트)
- */
-const ROMANTIC_RELATIONSHIPS = new Set(["some", "crush", "lover"]);
-
-function buildContextHint(relationship) {
-  const rel = relationship ? getRelationshipLabel(relationship) : "";
-  if (!rel) return "";
-  const romantic = ROMANTIC_RELATIONSHIPS.has(relationship);
-  const frame = romantic
-    ? `사용자가 가장 궁금한 건 **"이 사람이 나한테 마음이 있나, 아니면 원래 이런 말투인가"**입니다. 답장 텀, 먼저 연락을 거는 쪽, 약속을 먼저 잡는지, 이모티콘 사용 같은 신호를 **호감 vs 예의**로 나눠 해석하고, 판단마다 캡처 문장을 붙이세요.`
-    : `관계 맥락에 맞춰 해석하세요. 연애 감정으로 단정하지 말고, 이 관계에서 실제로 통하는 소통 방식 위주로 쓰세요.`;
-  return `\n\n## 맥락\n관계: **${rel}**. ${frame} 맥락에 따라 E/I·T/F 해석도 달라질 수 있습니다.`;
 }
 
 /** 이미지 role(chat|profile) → 프롬프트 라벨 */
@@ -274,34 +259,55 @@ function describeImageSet(images) {
   return bits.join(" · ");
 }
 
-function buildPremiumUserParts({
-  targetName,
-  memo,
-  images,
-  relationship,
-  behaviorFormatted,
-  contextFormatted,
-}) {
-  const behaviorBlock =
-    behaviorFormatted && behaviorFormatted.trim()
-      ? `\n\n## [D] 관찰자 행동 문항 요약\n관찰자가 선택한 경향입니다. 대화 캡처와 함께 참고하되, 모순되면 대화·이미지를 우선하세요.\n\n${behaviorFormatted}`
-      : "";
-  const contextBlock =
-    contextFormatted && contextFormatted.trim()
-      ? `\n\n## [E] 현실 맥락 (사용자가 직접 고른 5문항)\n${contextFormatted}\n` +
-        `캡처에 없는 현실 정보다. 판정·타이밍·멘트·금지행동에 [E]를 반영하되, 캡처 인용은 [A]에서만 가져온다.`
+/** 이미지 role(chat|profile) → 프롬프트 라벨 */
+/** [A] 배경 + [코드 룰북] + [C] 주관식 + 관찰 메모 → 공통 텍스트 블록 */
+function buildCrushUserBlocks({ targetName, images, crush, memo }) {
+  const bg = crush?.background;
+  const evaluation = crush?.evaluation;
+  const s = evaluation?.publicSummary;
+
+  const backgroundLines = [
+    `- 만난 경로: ${s?.relationLabel || ""}`,
+    `- 알고 지낸 기간: ${s?.knownPeriodLabel || ""}`,
+    `- 현재 친밀도: ${s?.closenessLabel || ""}`,
+    `- 내 MBTI: ${bg?.myMbti || ""}`,
+    `- 상대 MBTI: ${s?.targetMbtiKnown ? s.targetMbti : "모름(카톡 말투로 추정)"}`,
+  ].join("\n");
+
+  const storyBlock = `\n\n## [C] 사용자가 적은 결정적 장면 (반드시 직접 인용해 해부한다)
+- 필수: """${crush?.story || "(없음)"}"""
+- 선택(상대 상황·지금 제일 궁금한 것): ${crush?.extra || "(없음)"}`;
+
+  /** [C-2] 선택 주관식과 같은 값이면 중복 주입하지 않는다 */
+  const memoText = memo && String(memo).trim();
+  const memoBlock =
+    memoText && memoText !== String(crush?.extra || "").trim()
+      ? `\n\n## 참고 메모 (사용자가 덧붙인 설명)\n${memoText}`
       : "";
 
+  return (
+    `## 분석 대상: ${targetName || "미지정"}\n` +
+    `첨부: ${describeImageSet(images)}.\n` +
+    `[A] 대화 캡처의 말풍선 위치로 '상대(${targetName || "분석 대상"})'와 '사용자'를 구분하고,\n` +
+    `먼저 1단계 지표(선톡·질문·답장 텀·이모지·호칭·여지/회피)를 세세요.\n\n` +
+    `## [A] 기본 배경 (사용자가 직접 고른 값)\n${backgroundLines}\n\n` +
+    (evaluation?.promptBlock ? `${evaluation.promptBlock}\n` : "") +
+    storyBlock +
+    memoBlock
+  );
+}
+
+function buildPremiumUserParts({ targetName, memo, images, crush }) {
   const parts = [];
+  const hasProfile = images.some((i) => i?.role === "profile");
+
   parts.push({
     text:
-      `## 분석 대상: ${targetName || "미지정"}\n` +
-      `첨부: ${describeImageSet(images)}.\n` +
-      `[A] 대화 캡처의 말풍선 위치로 '상대(${targetName || "분석 대상"})'와 '사용자'를 구분하고,\n` +
-      `먼저 1단계 지표(선톡·질문·답장 텀·이모지·호칭·여지/회피)를 센 뒤 판정하세요.` +
-      buildContextHint(relationship) +
-      behaviorBlock +
-      contextBlock,
+      buildCrushUserBlocks({ targetName, images, crush, memo }) +
+      `\n\n## 이 결과의 범위\n` +
+      `유료 정밀 리포트다. 유료 핵심 4종(verdict / situationDeepDive / copyPasteReplies / neverDo+timingPlan)을 반드시 채운다.\n` +
+      `가중치: 현실 행동(8문항+관계유형+생활 맥락) 50% · 카톡 지표 35% · MBTI·주관식 보정 15%.` +
+      (hasProfile ? " 프로필 사진은 5% 이내의 보조 신호로만 쓴다." : ""),
   });
 
   images.forEach((img, i) => {
@@ -314,35 +320,10 @@ function buildPremiumUserParts({
     });
   });
 
-  if (memo && memo.trim()) {
-    parts.push({
-      text: `\n## [C] 행동/성격 텍스트 (관찰자 입력, 선택)\n${memo}`,
-    });
-  }
-
-  const hasMemo = memo && memo.trim().length > 0;
-  const hasD = Boolean(
-    (behaviorFormatted && behaviorFormatted.trim()) ||
-      (contextFormatted && contextFormatted.trim()),
-  );
-  const hasProfile = images.some((i) => i?.role === "profile");
-
-  let weightGuide = hasProfile
-    ? "가중치: [A] 카카오톡 대화 65%, [B] 프로필 사진 10%, [C] 관찰 메모 10%, [D]+[E] 현실 맥락 15%"
-    : "가중치: [A] 카카오톡 대화 75%, [C] 관찰 메모 10%, [D]+[E] 현실 맥락 15% (프로필 사진 없음)";
-  if (!hasMemo && !hasD) {
-    weightGuide = hasProfile
-      ? "가중치: [A] 카카오톡 대화 88%, [B] 프로필 사진 12% ([C][D] 없음)"
-      : "가중치: [A] 카카오톡 대화 100% ([B][C][D] 없음)";
-  }
-
-  parts.push({ text: `\n## 가중치\n${weightGuide}` });
-
   parts.push({
     text: `## 출력 (JSON만)
 아래 스키마를 정확히 따르세요. tier는 "premium".
-**먼저 signalMetrics를 채우고, 그 숫자를 근거로 attractionTemperature·verdict를 정합니다.**
-**maxOutputTokens 약 16k — 개수를 지키되 JSON을 끝까지 완성하는 것을 우선하세요.**
+**먼저 signalMetrics를 채우고, 코드 룰북의 행동 기반 온도와 상한을 지켜 attractionTemperature를 정합니다.**
 
 {
   "tier": "premium",
@@ -351,7 +332,7 @@ function buildPremiumUserParts({
   "confidenceLevel": "HIGH|MEDIUM|LOW",
   "confidenceReason": "1~2문장 — 어떤 지표로 이 확신도인지(숫자 포함)",
   "attractionTemperature": 68,
-  "temperatureReason": "1~2문장 — 온도 계산에 쓴 신호(선톡/질문/답장 텀/여지·회피 개수)",
+  "temperatureReason": "1~2문장 — 0.5×행동 기반 온도 + 0.35×카톡 + 0.15×보정, 상한 적용 근거 포함",
   "signalMetrics": {
     "initiation": { "them": 4, "me": 2, "note": "상대가 먼저 시작 4회" },
     "questions": { "them": 3, "me": 8, "note": "상대 질문 3개" },
@@ -365,7 +346,12 @@ function buildPremiumUserParts({
     "label": "호감|애매|어장 가능성|판정 보류",
     "headline": "20~30자 — 캡처를 콕 집은 한 줄",
     "oneLine": "1~2문장 판정 요약",
-    "evidence": ["인용 1", "인용 2", "인용 3"]
+    "evidence": ["근거1 — 카톡 인용 + 8문항/플래그 연결", "근거2", "근거3"]
+  },
+  "situationDeepDive": {
+    "moment": "사용자가 적은 [C] 장면 그대로 인용(없으면 캡처의 결정적 문장)",
+    "anatomy": "3~4문장 — 그 행동이 진짜 호감인지 매너·습관인지, 8문항 답·플래그·카톡 지표로 해부",
+    "truthLines": ["상대 진짜 속마음 1", "2", "3"]
   },
   "trueFeelings": [
     { "quote": "상대 실제 문장(짧게)", "feeling": "그 말의 진짜 속마음 1~2문장", "read": "어떤 지표 때문에 그렇게 읽는지 1문장" },
@@ -373,11 +359,12 @@ function buildPremiumUserParts({
     { "quote": "또 다른 장면의 문장", "feeling": "…", "read": "…" }
   ],
   "copyPasteReplies": [
-    { "situation": "언제 보낼지", "text": "그대로 복사해 보낼 카톡 문장 40자 내외", "why": "왜 먹히는지 1문장" },
-    { "situation": "…", "text": "…", "why": "…" },
-    { "situation": "…", "text": "…", "why": "…" }
+    { "situation": "① 거절 없는 찔러보기 — 언제 보낼지", "text": "그대로 복사해 보낼 카톡 문장 40자 내외", "why": "왜 먹히는지 1문장" },
+    { "situation": "② 온도 올리기 — …", "text": "…", "why": "…" },
+    { "situation": "③ 확인사살 — …", "text": "…", "why": "…" }
   ],
-  "neverDo": { "action": "절대 하면 안 되는 1가지", "why": "역효과인 이유(지표 근거) 1~2문장", "alternative": "대신 할 행동 1문장" },
+  "replyToneNote": "내 OOO 말투에 맞춰 ~체로 쓴 이유 1문장",
+  "neverDo": { "action": "절대 하면 안 되는 1가지", "why": "역효과인 이유(지표·플래그 근거) 1~2문장", "alternative": "대신 할 행동 1문장" },
   "timingPlan": { "window": "지금 보내면 좋은 시점(근거 포함)", "steps": ["1단계 행동", "2단계 행동", "3단계 행동"], "caution": "주의 1문장" },
   "observedFeatures": ["5개, 각 1~2문장 — 캡처 인용 또는 지표 숫자 포함"],
   "axisAnalysis": {
@@ -391,7 +378,7 @@ function buildPremiumUserParts({
     { "type": "YYYY", "rank": 2, "confidence": 48, "reason": "2~3문장" },
     { "type": "ZZZZ", "rank": 3, "confidence": 38, "reason": "2~3문장" }
   ],
-  "analysisExplanation": "5~7문장 — 가장 강한 지표, 애매한 축, 왜 이 판정인지 (반말)",
+  "analysisExplanation": "5~7문장 — 가장 강한 지표, 코드 플래그와 어긋난 지점, 왜 이 판정인지 (반말)",
   "boundaryNote": "2~3문장 — 이 판정이 흔들릴 조건",
   "analysisLimitations": "2~4문장 — 데이터·오판 요인",
   "communicationTips": ["4개 — 실제 카톡에 바로 쓸 말투·타이밍 팁"],
@@ -410,46 +397,29 @@ function buildPremiumUserParts({
     "replyAndEmoji": "2~3문장 — 답장 속도·길이·이모티콘 습관",
     "tips": ["3~4개, 각 1문장"]
   },
-  "profileImageNote": "프로필 사진이 있을 때만 1~2문장, 없으면 \"\"",
+  "profileImageNote": "프로필 사진이 있을 때만 1~2문장, 없으면 \\"\\"",
   "oneLineConclusion": "25~40자 — 캡처해서 친구에게 보내고 싶은 한 줄. MBTI 용어·퍼센트 금지.",
   "tags": ["#태그1", "#태그2"]
 }
 
-규칙: trueFeelings 3개·copyPasteReplies 3개는 **정확히** 3개, 서로 다른 장면에서. 후보 3개 type은 서로 다르게(1순위 confidence ≥ 2순위 ≥ 3순위).
+규칙: trueFeelings 3개·copyPasteReplies 3개·truthLines 3개는 **정확히** 3개, 서로 다른 장면·각도에서. 후보 3개 type은 서로 다르게(1순위 confidence ≥ 2순위 ≥ 3순위).
 문장·근거 중복 금지. 없는 값은 null/[]. signalMetrics 숫자를 셀 수 없으면 null + note "확인 불가".
-**금지**: 교과서식 MBTI 설명, 캡처에 없는 추측, 상대 비하, 지표 없는 판정.`,
+**금지**: 교과서식 MBTI 설명, 캡처에 없는 추측, 상대 비하, 지표 없는 판정, 코드 룰북 값 임의 변경.`,
   });
 
   return parts;
 }
 
-function buildFreeUserParts({
-  targetName,
-  images,
-  relationship,
-  behaviorFormatted,
-  contextFormatted,
-}) {
+function buildFreeUserParts({ targetName, images, crush }) {
   const parts = [];
-  const behaviorBlock =
-    behaviorFormatted && behaviorFormatted.trim()
-      ? `\n\n## 관찰자 행동 문항 요약 (참고)\n${behaviorFormatted}`
-      : "";
-  const contextBlock =
-    contextFormatted && contextFormatted.trim()
-      ? `\n\n## [E] 현실 맥락 (사용자가 직접 고른 5문항 — 카톡 밖 실제 온도)\n${contextFormatted}\n` +
-        `이 값들은 캡처에 없는 현실 정보다. 캡처의 말투와 **어긋나는 지점**을 찾아 온도·팩폭·contextNote에 반영하세요. 없는 상황을 지어내지는 마세요.`
-      : "";
 
   parts.push({
     text:
-      `## 분석 대상\n이름: ${targetName || "미지정"}\n첨부: ${describeImageSet(images)}\n\n` +
-      `무료 맛보기: **온도·추정 유형·팩폭 한 줄**까지만 만듭니다. 판정(호감/어장)과 속마음·멘트는 쓰지 마세요.\n` +
-      `이미지에서 [A] 대화와 [B] 프로필을 구분해 참고하세요.` +
-      (relationship || behaviorBlock
-        ? buildContextHint(relationship) + behaviorBlock
-        : "\n\n(관계·행동 문항 없음 — **캡처의 말투·지표만**으로 추정하세요. 확신도는 보수적으로.)") +
-      contextBlock,
+      buildCrushUserBlocks({ targetName, images, crush, memo: "" }) +
+      `\n\n## 이 결과의 범위\n` +
+      `무료 맛보기: **온도 · 추정 MBTI · 팩폭 한 줄 · 센 숫자 · 그 상황 한 줄**까지만 만든다.\n` +
+      `판정(호감/어장)·주관식 해부·속마음·멘트·타이밍은 쓰지 않는다(유료 항목).\n` +
+      `가중치: 현실 행동 50% · 카톡 지표 35% · MBTI·주관식 보정 15%.`,
   });
 
   images.forEach((img, i) => {
@@ -464,18 +434,20 @@ function buildFreeUserParts({
 
   parts.push({
     text: `\n## 출력 (JSON만)
-아래 키만 사용하세요. tier는 "free". 축별 분석·속마음·멘트 필드는 넣지 않습니다.
+아래 키만 사용하세요. tier는 "free". 판정·속마음·멘트·타이밍 필드는 넣지 않습니다.
 
 {
   "tier": "free",
   "mbtiType": "1순위 4글자",
-  "confidence": 52-78,
+  "confidence": 42-78,
   "confidenceLevel": "MEDIUM|LOW",
   "attractionTemperature": 0-100,
-  "temperatureReason": "1~2문장 — 어떤 신호 때문에 이 온도인지(숫자·인용 포함)",
-  "oneLineConclusion": "25~40자 팩폭 한 줄 — 판정은 하지 않고 말투 특징만",
-  "contextNote": "현실 맥락 5문항을 읽은 한 줄 20~45자. 없으면 \"\"",
-  "hookQuote": { "quote": "가장 결정적인 상대 문장", "why": "왜 이 문장이 갈림길인지 1문장" },
+  "temperatureReason": "1~2문장 — 0.5×행동 기반 온도 + 0.35×카톡 + 0.15×보정, 상한 적용 여부 포함",
+  "oneLineConclusion": "25~40자 팩폭 한 줄 — 판정은 하지 않고 말투·행동 특징만",
+  "situationTease": {
+    "moment": "사용자가 적은 [C] 장면 그대로 짧게 인용(20~40자)",
+    "line": "\\"네가 적은 그 상황까지 넣으면\\" 뒤에 붙는 1문장 — 그 장면 + 8문항/플래그를 엮어 정확히 읽었다는 느낌. 판정 금지"
+  },
   "signalMetrics": {
     "initiation": { "them": 4, "me": 2, "note": "1문장" },
     "questions": { "them": 3, "me": 8, "note": "1문장" },
@@ -492,7 +464,8 @@ function buildFreeUserParts({
   "tags": ["#태그1", "#태그2"]
 }
 
-숫자를 셀 수 없으면 null + note "확인 불가". 문체는 반말. 캡처 문장을 짧게 인용해 근거를 붙인다.`,
+숫자를 셀 수 없으면 null + note "확인 불가". 문체는 반말. 캡처 문장을 짧게 인용해 근거를 붙인다.
+situationTease.moment는 주관식 원문 표현을 유지한다(없으면 캡처의 결정적 문장).`,
   });
 
   return parts;
@@ -676,13 +649,14 @@ async function postGemini(body, opts = {}) {
   }
 }
 
-async function callGeminiFree({
-  targetName,
-  images,
-  relationship,
-  behaviorFormatted,
-  contextFormatted,
-}) {
+const SAFETY_SETTINGS = [
+  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
+];
+
+async function callGeminiFree({ targetName, images, crush }) {
   const body = {
     system_instruction: {
       parts: [{ text: buildFreeSystemPrompt() }],
@@ -690,13 +664,7 @@ async function callGeminiFree({
     contents: [
       {
         role: "user",
-        parts: buildFreeUserParts({
-          targetName,
-          images,
-          relationship,
-          behaviorFormatted,
-          contextFormatted,
-        }),
+        parts: buildFreeUserParts({ targetName, images, crush }),
       },
     ],
     generationConfig: {
@@ -707,25 +675,13 @@ async function callGeminiFree({
       responseMimeType: "application/json",
       candidateCount: 1,
     },
-    safetySettings: [
-      { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
-      { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
-      { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
-      { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
-    ],
+    safetySettings: SAFETY_SETTINGS,
   };
 
   return postGemini(body, { timeoutMs: TIMEOUT_MS_FREE });
 }
 
-async function callGeminiPremium({
-  targetName,
-  memo,
-  images,
-  relationship,
-  behaviorFormatted,
-  contextFormatted,
-}) {
+async function callGeminiPremium({ targetName, memo, images, crush }) {
   const body = {
     system_instruction: {
       parts: [{ text: buildPremiumSystemPrompt() }],
@@ -733,14 +689,7 @@ async function callGeminiPremium({
     contents: [
       {
         role: "user",
-        parts: buildPremiumUserParts({
-          targetName,
-          memo,
-          images,
-          relationship,
-          behaviorFormatted,
-          contextFormatted,
-        }),
+        parts: buildPremiumUserParts({ targetName, memo, images, crush }),
       },
     ],
     generationConfig: {
@@ -751,47 +700,40 @@ async function callGeminiPremium({
       responseMimeType: "application/json",
       candidateCount: 1,
     },
-    safetySettings: [
-      { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
-      { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
-      { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
-      { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
-    ],
+    safetySettings: SAFETY_SETTINGS,
   };
 
   return postGemini(body, { timeoutMs: TIMEOUT_MS_PREMIUM });
 }
 
 /**
- * @param {{ targetName?: string, memo?: string, images: Array, mode?: string, relationship?: string|null, behaviorAnswers?: Record<string, string> }} opts
+ * @param {object} opts
+ * @param {string} [opts.targetName]
+ * @param {string} [opts.memo] 선택 주관식(상대 상황·궁금한 것)
+ * @param {Array} opts.images
+ * @param {string} [opts.mode]
+ * @param {{ background: object, answers: object, story: string, extra: string, evaluation: object }} opts.crush
+ *        code 룰북(evaluateCrushSignals) 결과를 통째로 넘긴다 — 프롬프트가 확정값을 그대로 읽는다.
  */
 export async function callGemini({
   targetName,
   memo,
   images,
   mode = ANALYSIS_MODE.FREE,
-  relationship,
-  behaviorAnswers,
-  contextAnswers,
+  crush,
 }) {
-  const behaviorFormatted = formatBehaviorAnswers(behaviorAnswers || {});
-  /** 현실 맥락 5문항 → 프롬프트 블록 (무료·유료 공통) */
-  const contextFormatted = formatContextAnswers(contextAnswers || null);
+  const memoText = (memo && String(memo).trim()) || "";
   if (mode === ANALYSIS_MODE.PREMIUM) {
     return callGeminiPremium({
       targetName,
-      memo: (memo && String(memo).trim()) || "",
+      memo: memoText,
       images: images || [],
-      relationship: relationship || null,
-      behaviorFormatted,
-      contextFormatted,
+      crush,
     });
   }
   return callGeminiFree({
     targetName,
     images: images || [],
-    relationship: relationship || null,
-    behaviorFormatted,
-    contextFormatted,
+    crush,
   });
 }

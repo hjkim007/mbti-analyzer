@@ -9,6 +9,7 @@ import {
 import { getMbtiMeta } from "@/constants/mbti-data";
 import {
   ANALYSIS_MODE,
+  MAX_IMAGES_SENT_FREE,
   MAX_IMAGES_SENT_PREMIUM,
   normalizeAnalysisMode,
   validateAnalysisRequest,
@@ -16,8 +17,14 @@ import {
 } from "@/lib/analysis-tier";
 import { selectImagesForApi } from "@/lib/analysis-images";
 import { normalizeGeminiAnalysisResult } from "@/lib/analysis-result-normalize";
-import { sanitizeBehaviorAnswers } from "@/lib/behavior-answers-sanitize";
-import { sanitizeContextAnswers } from "@/lib/context-answers";
+import { applyCrushRollup, stripPremiumOnlyFields } from "@/lib/crush-result";
+import {
+  sanitizeCrushBackground,
+  sanitizeCrushAnswers,
+  sanitizeCrushStory,
+  sanitizeCrushExtra,
+} from "@/lib/crush-answers";
+import { evaluateCrushSignals } from "@/lib/crush-rulebook";
 import {
   isDevModeServer,
   summarizeAnalyzeBodyForLog,
@@ -42,21 +49,6 @@ function serializeDevGeminiError(err) {
   };
 }
 
-const RELATIONSHIP_ALLOWED = new Set([
-  "friend",
-  "some",
-  "lover",
-  "coworker",
-  "family",
-  "crush",
-  "acquaintance",
-  "other",
-]);
-
-function sanitizeRelationship(v) {
-  return typeof v === "string" && RELATIONSHIP_ALLOWED.has(v) ? v : null;
-}
-
 /**
  * 프리미엄: 다중 이미지·긴 JSON 생성 시 60초를 넘길 수 있음.
  * Vercel Hobby는 플랜상 최대 60초로 제한될 수 있음 → 그 경우 Hobby에서는
@@ -76,9 +68,9 @@ export async function POST(request) {
       images,
       paymentId,
       mode: rawMode,
-      relationship: rawRelationship,
-      behaviorAnswers: rawBehaviorAnswers,
-      contextAnswers: rawContextAnswers,
+      background: rawBackground,
+      behaviorCheck: rawBehaviorCheck,
+      story: rawStory,
     } = body;
 
     if (devMode) {
@@ -106,7 +98,6 @@ export async function POST(request) {
     const tierCheck = validateAnalysisRequest({
       mode,
       images: images || [],
-      memo,
     });
     if (!tierCheck.ok) {
       return NextResponse.json(
@@ -120,34 +111,72 @@ export async function POST(request) {
       );
     }
 
-    const hasImages = images && images.length > 0;
-    const memoTrim =
-      mode === ANALYSIS_MODE.FREE ? "" : (memo || "").trim();
-
-    /** 프리미엄: 업로드 상한(5장) 중 대표 N장만 API로 전송 (토큰·지연 절감) */
-    let imagesForGemini = images || [];
-    if (mode === ANALYSIS_MODE.PREMIUM && imagesForGemini.length > 0) {
-      imagesForGemini = selectImagesForApi(
-        imagesForGemini,
-        MAX_IMAGES_SENT_PREMIUM,
+    /** [A] 배경·MBTI / [B] 행동 8문항 / [C] 주관식 — 설계서 v2 필수 입력 */
+    const background = sanitizeCrushBackground(rawBackground);
+    if (!background) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "INVALID_INPUT",
+          message: "만난 경로·기간·친밀도·내 MBTI를 모두 골라주세요",
+        },
+        { status: 400 },
       );
     }
+
+    const answers = sanitizeCrushAnswers(rawBehaviorCheck);
+    if (!answers) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "INVALID_INPUT",
+          message: "행동 체크 8문항에 모두 답해주세요",
+        },
+        { status: 400 },
+      );
+    }
+
+    const story = sanitizeCrushStory(rawStory);
+    if (story.error) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "INVALID_INPUT",
+          message: "제일 헷갈리는 그 상황을 5자 이상 적어주세요",
+        },
+        { status: 400 },
+      );
+    }
+
+    /** [C-2] 선택 주관식(상대 상황·가장 궁금한 것) — 무료·유료 공통 */
+    const extra = sanitizeCrushExtra(memo);
+
+    /** 코드 룰북 선계산 — 8문항·관계 보정·모순 플래그·온도 상한을 여기서 확정한다 */
+    const evaluation = evaluateCrushSignals({
+      background,
+      answers,
+      story: story.text,
+      extra,
+    });
+    const crush = {
+      background,
+      answers,
+      story: story.text,
+      extra,
+      evaluation,
+    };
+
+    /** 대화 최대 8장 + 프로필 1장(유료) / 3장 + 1장(무료) — 대표 장만 전송 */
+    const sendCap =
+      mode === ANALYSIS_MODE.PREMIUM
+        ? MAX_IMAGES_SENT_PREMIUM
+        : MAX_IMAGES_SENT_FREE;
+    let imagesForGemini = selectImagesForApi(images || [], sendCap);
     /** role 은 chat|profile 만 허용 — 그 외 값은 대화 캡처로 본다 */
     imagesForGemini = imagesForGemini.map((img) => ({
       ...img,
       role: img?.role === "profile" ? "profile" : "chat",
     }));
-
-    if (!hasImages && mode === ANALYSIS_MODE.FREE) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "INVALID_INPUT",
-          message: "캡처 이미지가 필요합니다",
-        },
-        { status: 400 },
-      );
-    }
 
     const needPay = requiresPayment(mode, count);
     if (needPay && !paymentId && !devMode) {
@@ -157,8 +186,8 @@ export async function POST(request) {
           error: "PAYMENT_REQUIRED",
           message:
             mode === ANALYSIS_MODE.PREMIUM
-              ? "프리미엄 리포트는 결제 후 이용할 수 있어요"
-              : "무료 빠른 추정 횟수를 모두 사용했어요. 프리미엄 탭에서 결제 후 이용해 주세요",
+              ? "정밀 리포트는 결제 후 이용할 수 있어요"
+              : "무료 분석 횟수를 모두 사용했어요. 정밀 리포트 탭에서 결제 후 이용해 주세요",
           freeCount: { used: count, remaining: Math.max(0, FREE_LIMIT - count) },
         },
         { status: 402 },
@@ -168,39 +197,14 @@ export async function POST(request) {
     /** devMode 에서 결제 생략 시 유료 분석으로 기록하지 않음 */
     const isPaid = needPay && Boolean(paymentId) && !devMode;
 
-    const relationship = sanitizeRelationship(rawRelationship);
-    const behaviorAnswers = sanitizeBehaviorAnswers(rawBehaviorAnswers);
-    /** 현실 맥락 5문항 — 무료·유료 공통 입력 */
-    const contextAnswers = sanitizeContextAnswers(rawContextAnswers);
-
-    if (mode === ANALYSIS_MODE.PREMIUM) {
-      /** 통합 퍼널: 5문항이 기본. (레거시: 관계+7문항 조합도 허용) */
-      const hasContext = Boolean(contextAnswers);
-      const hasLegacy = Boolean(relationship && behaviorAnswers);
-      if (!hasContext && !hasLegacy) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "INVALID_INPUT",
-            message: "현실 맥락 5문항에 모두 답해주세요",
-          },
-          { status: 400 },
-        );
-      }
-    }
-
     let result;
     try {
       result = await callGemini({
         targetName: targetName || "미지정",
-        memo: memoTrim,
+        memo: extra,
         images: imagesForGemini,
         mode,
-        relationship:
-          mode === ANALYSIS_MODE.FREE ? null : relationship,
-        behaviorAnswers:
-          mode === ANALYSIS_MODE.FREE ? {} : behaviorAnswers,
-        contextAnswers,
+        crush,
       });
     } catch (err) {
       const devErr = devMode
@@ -242,7 +246,7 @@ export async function POST(request) {
         httpStatus === 502 ||
         httpStatus === 504 ||
         msg.includes("과부하") ||
-        msg.includes("잠시") && msg.includes("다시 시도");
+        (msg.includes("잠시") && msg.includes("다시 시도"));
 
       if (isGeminiUnavailable) {
         const payload = {
@@ -280,11 +284,19 @@ export async function POST(request) {
 
     result = normalizeGeminiAnalysisResult(result, { mode });
 
+    /** 점수 상한선 룰 — AI가 넘겨도 서버 온도에서 실제로 자른다 */
+    result = applyCrushRollup(result, evaluation, { mode });
+
+    /** 무료 결과에는 유료 4종을 스키마 단계에서 남기지 않는다 */
+    if (mode === ANALYSIS_MODE.FREE) {
+      result = stripPremiumOnlyFields(result);
+    }
+
     const analysisId = await saveAnalysis({
       profileId,
       targetName: targetName || "미지정",
       result,
-      memo: memoTrim || null,
+      memo: extra || null,
       imageCount: imagesForGemini?.length || 0,
       isPaid,
       paymentId,

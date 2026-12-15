@@ -1,7 +1,7 @@
 "use client";
 
 import { FREE_LIMIT } from "@/lib/analysis-tier";
-import { BEHAVIOR_QUESTIONS } from "@/constants/behavior-questions";
+import { CRUSH_QUESTIONS } from "@/constants/crush-scan";
 
 const PRICE = 1900;
 
@@ -19,8 +19,8 @@ export default function AnalyzeButton({
   /** 관계 선택 단계가 없는 통합 퍼널에서는 칩을 숨긴다 */
   showRelationship = true,
   behaviorOk = false,
-  /** 문항 수 표시용 (무료=현실 맥락 5문항, 유료=동일) */
-  questionCount = BEHAVIOR_QUESTIONS.length,
+  /** 문항 수 표시용 (무료·유료 모두 행동 8문항) */
+  questionCount = CRUSH_QUESTIONS.length,
   formIncompleteHint = null,
   /** 무료 캡처만 모드 — 관계·문항 칩 숨김 */
   freePhotoOnly = false,
@@ -32,10 +32,9 @@ export default function AnalyzeButton({
     if (isLoading) return "확인 중...";
     if (isDeepTab) {
       if (imageCount < 1) return "캡처를 1장 이상 올려주세요";
-      return "프리미엄 속마음 리포트 요청 (결제)";
+      return "결제하고 정밀 리포트 받기";
     }
-    if (isMulti && hasMemo) return "종합 속마음 분석 요청";
-    if (isMulti) return `캡처 ${imageCount}장으로 썸 훑어보기`;
+    if (freeNeedsPay) return "결제하고 정밀 리포트 받기";
     return "내 썸 온도 확인하기 (무료)";
   })();
 
@@ -160,7 +159,7 @@ export default function AnalyzeButton({
       {canAnalyze && !isLoading && (
         <p className="text-xs text-center text-gray-400 mt-2">
           {isDeepTab
-            ? `프리미엄 리포트 · 결제 ₩${PRICE.toLocaleString()} · 약 10~20초`
+            ? `정밀 리포트 · 결제 ₩${PRICE.toLocaleString()} · 약 10~20초`
             : freeNeedsPay
               ? `프리미엄으로 전환 후 결제 ₩${PRICE.toLocaleString()}`
               : freeCount

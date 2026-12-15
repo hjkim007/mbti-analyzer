@@ -3,8 +3,7 @@
 import { useRef, useCallback } from "react";
 import Header from "@/components/Header";
 import TierPickScreen from "@/components/TierPickScreen";
-import FreeInputPanel from "@/components/FreeInputPanel";
-import PremiumInputWizard from "@/components/PremiumInputWizard";
+import CrushInputWizard from "@/components/CrushInputWizard";
 import PaymentModal from "@/components/PaymentModal";
 import LoadingScreen from "@/components/LoadingScreen";
 import ResultScreen from "@/components/ResultScreen";
@@ -13,10 +12,9 @@ import usePayment from "@/hooks/usePayment";
 import { getDeviceId } from "@/lib/device-id";
 import {
   FREE_LIMIT,
-  MAX_IMAGES_FREE,
-  MAX_IMAGES_PREMIUM,
   ANALYSIS_MODE,
   normalizeAnalysisMode,
+  chatImageCap,
 } from "@/lib/analysis-tier";
 import { softenOverallConfidenceForDisplay } from "@/lib/result-confidence";
 import { normalizeCrushCore } from "@/lib/some-signals";
@@ -85,9 +83,6 @@ export default function HomeContent() {
         typeof result.oneLineConclusion === "string"
           ? result.oneLineConclusion
           : "",
-      /** 현실 맥락 5문항을 읽은 한 줄 (무료 결과에 표시) */
-      contextNote:
-        typeof result.contextNote === "string" ? result.contextNote : "",
       keyEvidenceSummary: Array.isArray(result.keyEvidenceSummary)
         ? result.keyEvidenceSummary
             .filter((x) => x && typeof x === "object")
@@ -272,27 +267,27 @@ export default function HomeContent() {
 
   const normalizedResult = normalizeResult(analysis.result);
 
-  const tierImagesOk = analysis.isDeepTab
-    ? analysis.imageCount >= 1 &&
-      analysis.imageCount <= MAX_IMAGES_PREMIUM
-    : analysis.imageCount >= 1 && analysis.imageCount <= MAX_IMAGES_FREE;
+  /** 캡처(대화) 장수 상한 — 무료 3장 / 유료 8장, 프로필은 별도 1장 */
+  const chatCap = chatImageCap(
+    analysis.isDeepTab ? ANALYSIS_MODE.PREMIUM : ANALYSIS_MODE.FREE,
+  );
+  const tierImagesOk =
+    analysis.chatImageCount >= 1 && analysis.chatImageCount <= chatCap;
 
   const analyzeFormHint =
     (analysis.stage === "main" || analysis.stage === "payment") &&
     !analysis.isAnalysisBusy &&
     !analysis.canAnalyze
-      ? analysis.isDeepTab
-        ? tierImagesOk && !analysis.allContextAnswered
-          ? "현실 맥락 5문항에 답해주세요"
-          : !tierImagesOk
-            ? `캡처를 1~${MAX_IMAGES_PREMIUM}장 올려주세요`
-            : null
-        : analysis.imageCount < 1
-          ? "캡처를 1장 이상 올려주세요"
-          : analysis.imageCount > MAX_IMAGES_FREE
-            ? `무료는 최대 ${MAX_IMAGES_FREE}장까지예요`
-            : !analysis.allContextAnswered
-              ? "현실 맥락 5문항에 답하면 결과가 더 정확해져요"
+      ? !tierImagesOk
+        ? analysis.chatImageCount < 1
+          ? `카톡 대화 캡처를 1장 이상 올려주세요`
+          : `대화 캡처는 최대 ${chatCap}장까지예요`
+        : !analysis.backgroundComplete
+          ? "만난 경로·기간·친밀도·내 MBTI를 골라주세요"
+          : !analysis.allCheckAnswered
+            ? "행동 8문항에 모두 답해주세요"
+            : !analysis.storyComplete
+              ? "제일 헷갈리는 그 상황을 5자 이상 적어주세요"
               : null
       : null;
 
@@ -375,21 +370,26 @@ export default function HomeContent() {
             />
           )}
 
-        {showInputFlow && analysis.isDeepTab && (
+        {showInputFlow && (
           <div ref={formTopRef}>
-            <PremiumInputWizard
+            <CrushInputWizard
+              isPremium={analysis.isDeepTab}
+              isUpgrade={analysis.fromFreeResult}
               onBackToTier={analysis.backToTierPick}
               images={analysis.images}
               targetName={analysis.targetName}
+              maxImages={analysis.maxImages}
+              background={analysis.background}
+              onBackgroundChange={analysis.setBackgroundField}
+              answers={analysis.behaviorCheck}
+              onAnswer={analysis.setCheckAnswer}
+              story={analysis.story}
+              onStoryChange={analysis.setStory}
               memo={analysis.memo}
-              contextAnswers={analysis.contextAnswers}
-              onContextAnswer={analysis.setContextAnswer}
-              allContextAnswered={analysis.allContextAnswered}
+              onMemoChange={analysis.setMemo}
               onAddImages={analysis.addImages}
               onRemoveImage={analysis.removeImage}
               onTargetNameChange={analysis.setTargetName}
-              onMemoChange={analysis.setMemo}
-              maxImages={analysis.maxImages}
               requestAnalysis={analysis.requestAnalysis}
               canAnalyze={analysis.canAnalyze}
               isAnalysisBusy={analysis.isAnalysisBusy}
@@ -398,31 +398,6 @@ export default function HomeContent() {
               hasMemo={analysis.hasMemo}
               imageCount={analysis.imageCount}
               formIncompleteHint={analyzeFormHint}
-              isUpgrade={analysis.fromFreeResult}
-            />
-          </div>
-        )}
-
-        {showInputFlow && !analysis.isDeepTab && (
-          <div ref={formTopRef}>
-            <FreeInputPanel
-              onBackToTier={analysis.backToTierPick}
-              images={analysis.images}
-              targetName={analysis.targetName}
-              onAddImages={analysis.addImages}
-              onRemoveImage={analysis.removeImage}
-              onTargetNameChange={analysis.setTargetName}
-              maxImages={analysis.maxImages}
-              requestAnalysis={analysis.requestAnalysis}
-              canAnalyze={analysis.canAnalyze}
-              isAnalysisBusy={analysis.isAnalysisBusy}
-              freeCount={analysis.freeCount}
-              isMulti={analysis.isMulti}
-              imageCount={analysis.imageCount}
-              formIncompleteHint={analyzeFormHint}
-              contextAnswers={analysis.contextAnswers}
-              onContextAnswer={analysis.setContextAnswer}
-              contextAnsweredCount={analysis.contextAnsweredCount}
             />
           </div>
         )}

@@ -13,27 +13,27 @@ import ShareCard from "./ShareCard";
 
 const LOCKED_CARDS = [
   {
-    icon: "💬",
-    title: "저 말, 진짜 속마음 3줄",
-    meta: "인용 3개 + 해석",
-    lines: [96, 88, 62],
-  },
-  {
     icon: "⚖️",
-    title: "어장 vs 호감 판정",
-    meta: "판정 + 근거 3개",
+    title: "어장 vs 진심 최종 판정",
+    meta: "판정 + 카톡·현실 근거 3개",
     lines: [72, 92, 80],
   },
   {
+    icon: "🔬",
+    title: "네가 적은 '그 순간' 정밀 해부",
+    meta: "장면 해부 + 상대 속마음 3줄",
+    lines: [96, 88, 62],
+  },
+  {
     icon: "📤",
-    title: "지금 보내면 먹히는 멘트 3선",
-    meta: "상황별 복붙 문장",
+    title: "내 MBTI 말투 맞춤 멘트 3선",
+    meta: "찔러보기 · 온도 올리기 · 확인사살",
     lines: [90, 74, 84],
   },
   {
     icon: "⛔",
-    title: "절대 하면 안 되는 1가지",
-    meta: "역효과 나는 말 + 대안",
+    title: "지금 하면 안 되는 행동 1가지",
+    meta: "역효과 나는 행동 + 공략 타이밍",
     lines: [88, 54],
   },
 ];
@@ -62,10 +62,26 @@ export default function FreeResultLocked({
     confidence,
     oneLineConclusion,
     temperatureReason,
-    contextNote,
+    situationTease,
+    codeSummary,
+    temperatureCap,
     hookQuote,
     tags,
   } = result;
+
+  /** [C] 주관식 + 모순 플래그를 읽었다는 증거 — AI 값 우선, 없으면 코드 선계산값 */
+  const tease = {
+    moment:
+      situationTease?.moment?.trim() ||
+      codeSummary?.storyMoment?.trim() ||
+      "",
+    line: situationTease?.line?.trim() || "",
+  };
+  const mbtiTag = codeSummary
+    ? codeSummary.targetMbtiKnown
+      ? `상대 ${codeSummary.targetMbti} 입력 기준`
+      : "카톡 말투로 추정"
+    : "";
 
   const temp = resolveAttractionTemperature(result);
   const band = temperatureBand(temp.value);
@@ -142,8 +158,20 @@ export default function FreeResultLocked({
           </p>
         </div>
 
-        {/* 현실 맥락 5문항을 실제로 읽었다는 증거 한 줄 */}
-        {contextNote?.trim() && (
+        {/* 8문항 중 핵심 신호가 반영됐다는 근거 한 줄 */}
+        {temperatureCap?.applied && (
+          <div
+            className="mt-2 rounded-xl px-3 py-1.5 text-center"
+            style={{ background: "rgba(37,99,235,0.08)", border: "1px solid rgba(37,99,235,0.18)" }}
+          >
+            <p className="text-[10.5px] font-bold text-blue-800">
+              ⛓ 룰 상한 {temperatureCap.value}°C 적용 — 약속이 안 잡히는 조합은 온도를 억제했어요
+            </p>
+          </div>
+        )}
+
+        {/* 주관식 장면 + 모순 플래그 — "내 상황을 읽었네" 신뢰 확보 */}
+        {(tease.moment || tease.line) && (
           <div
             className="mt-2 rounded-xl px-3 py-2"
             style={{
@@ -152,11 +180,23 @@ export default function FreeResultLocked({
             }}
           >
             <p className="text-[10px] font-extrabold text-amber-800 mb-0.5">
-              💬 네가 알려준 현실까지 넣으면
+              💬 네가 적은 그 상황까지 넣으면…
             </p>
-            <p className="text-[11.5px] font-bold text-gray-800 leading-relaxed">
-              {contextNote.trim()}
-            </p>
+            {tease.moment && (
+              <p className="text-[11px] font-bold text-gray-700 leading-snug">
+                「{tease.moment}」
+              </p>
+            )}
+            {tease.line && (
+              <p className="text-[11.5px] font-bold text-gray-800 leading-relaxed mt-0.5">
+                {tease.line}
+              </p>
+            )}
+            {codeSummary?.flags?.[0] && (
+              <p className="mt-1 text-[10px] text-amber-700">
+                모순 신호 · {codeSummary.flags[0].label}
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -173,7 +213,7 @@ export default function FreeResultLocked({
           <span className="text-2xl leading-none">{emoji || "🔮"}</span>
           <div className="min-w-0">
             <p className="text-[10px] font-bold text-gray-400 leading-none mb-1">
-              추정 유형 (참고)
+              추정 유형 (참고){mbtiTag ? ` · ${mbtiTag}` : ""}
             </p>
             <p className="text-lg font-black tracking-wider leading-none" style={{ color }}>
               {mbtiType}{" "}

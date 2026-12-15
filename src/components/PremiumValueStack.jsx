@@ -25,6 +25,7 @@ export default function PremiumValueStack({ result, targetName }) {
   const tone = verdictTone(verdict?.label);
   const trueFeelings = Array.isArray(result.trueFeelings) ? result.trueFeelings : [];
   const replies = Array.isArray(result.copyPasteReplies) ? result.copyPasteReplies : [];
+  const deepDive = result.situationDeepDive;
   const neverDo = result.neverDo;
   const timing = result.timingPlan;
   const who = targetName?.trim() || "이 사람";
@@ -146,7 +147,52 @@ export default function PremiumValueStack({ result, targetName }) {
         </div>
       )}
 
-      {/* ③ 진짜 속마음 3줄 */}
+      {/* ③ 네가 적은 '그 순간' 정밀 해부 + 속마음 3줄 */}
+      {deepDive && (
+        <div
+          className="anim-slide-up rounded-2xl p-4"
+          style={{ background: "linear-gradient(155deg,#FFFDF7,#FFF6E4)", border: "1.5px solid rgba(232,120,10,0.26)" }}
+        >
+          <h3 className="text-[13px] font-extrabold text-gray-900 mb-0.5">
+            🔬 네가 적은 그 순간, 정밀 해부
+          </h3>
+          <p className="text-[10.5px] text-gray-500 mb-2.5">
+            그 행동이 진짜 호감인지 매너·습관인지 갈라봤어요
+          </p>
+          {deepDive.moment && (
+            <p className="text-[12.5px] font-extrabold text-gray-900 leading-snug rounded-xl bg-white/80 px-3 py-2 border border-amber-200/70">
+              「{deepDive.moment}」
+            </p>
+          )}
+          {deepDive.anatomy && (
+            <p className="mt-2.5 text-[12px] text-gray-800 leading-relaxed whitespace-pre-wrap">
+              {deepDive.anatomy}
+            </p>
+          )}
+          {deepDive.truthLines?.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[10px] font-extrabold text-amber-700 mb-1">
+                상대 진짜 속마음 3줄
+              </p>
+              <ol className="space-y-1.5">
+                {deepDive.truthLines.map((line, i) => (
+                  <li key={i} className="flex gap-2 text-[12px] text-gray-800 leading-relaxed">
+                    <span
+                      className="shrink-0 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center text-white mt-0.5"
+                      style={{ background: "#e8780a" }}
+                    >
+                      {i + 1}
+                    </span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ④ 진짜 속마음 3줄 */}
       {trueFeelings.length > 0 && (
         <div className="anim-slide-up rounded-2xl p-4"
           style={{ background: "rgba(255,255,255,0.88)", border: "1px solid rgba(232,120,10,0.18)" }}>
@@ -180,16 +226,21 @@ export default function PremiumValueStack({ result, targetName }) {
         </div>
       )}
 
-      {/* ④ 복붙 멘트 3선 */}
+      {/* ⑤ 복붙 멘트 3선 */}
       {replies.length > 0 && (
         <div className="anim-slide-up rounded-2xl p-4"
           style={{ background: "rgba(255,255,255,0.9)", border: "1px solid rgba(162,155,254,0.4)" }}>
           <h3 className="text-[13px] font-extrabold text-gray-900 mb-0.5">
-            📤 지금 보내면 먹히는 카톡 멘트 3선
+            📤 내 MBTI 말투로 쓴 카톡 멘트 3선
           </h3>
           <p className="text-[10.5px] text-gray-500 mb-2.5">
             그대로 복사해서 보내면 돼요 (탭하면 복사)
           </p>
+          {result.replyToneNote?.trim() && (
+            <p className="mb-2 text-[10.5px] font-bold text-violet-700 rounded-lg bg-violet-50/80 px-2.5 py-1.5">
+              🗣 {result.replyToneNote.trim()}
+            </p>
+          )}
           <ul className="space-y-2">
             {replies.map((r, i) => (
               <li key={i}>
@@ -237,7 +288,7 @@ export default function PremiumValueStack({ result, targetName }) {
         </div>
       )}
 
-      {/* ⑤ 절대 하면 안 되는 1가지 */}
+      {/* ⑥ 절대 하면 안 되는 1가지 */}
       {neverDo && (
         <div className="anim-slide-up rounded-2xl p-4"
           style={{ background: "rgba(255,241,242,0.9)", border: "1px solid rgba(220,38,38,0.22)" }}>
@@ -258,7 +309,7 @@ export default function PremiumValueStack({ result, targetName }) {
         </div>
       )}
 
-      {/* ⑥ 공략 타이밍 */}
+      {/* ⑦ 공략 타이밍 */}
       {timing && (
         <div className="anim-slide-up rounded-2xl p-4"
           style={{ background: "rgba(255,255,255,0.9)", border: "1px solid rgba(232,120,10,0.2)" }}>

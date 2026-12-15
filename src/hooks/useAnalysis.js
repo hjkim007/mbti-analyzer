@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { fileToBase64 } from "@/lib/image-utils";
+import { encodeImagesForApi } from "@/lib/image-utils";
 import { selectImagesForApi } from "@/lib/analysis-images";
 import { getDeviceId } from "@/lib/device-id";
 import { getLoadingSteps } from "@/constants/loading-steps";
@@ -10,15 +10,31 @@ import {
   FREE_LIMIT,
   MAX_IMAGES_FREE,
   MAX_IMAGES_PREMIUM,
+  MAX_IMAGES_SENT_FREE,
   MAX_IMAGES_SENT_PREMIUM,
   ANALYSIS_MODE,
+  chatImageCap,
 } from "@/lib/analysis-tier";
-import { BEHAVIOR_QUESTIONS } from "@/constants/behavior-questions";
-import { CONTEXT_QUESTIONS } from "@/constants/context-questions";
+import {
+  CRUSH_QUESTIONS,
+  CRUSH_STORY_MIN_LEN,
+  CRUSH_MBTI_UNKNOWN,
+} from "@/constants/crush-scan";
 import {
   isDevModeClient,
   summarizeAnalyzeBodyForLog,
 } from "@/lib/dev-mode";
+
+/** [A] 배경 초기값 — 상대 MBTI는 기본 '모름(자동 추정)' */
+const DEFAULT_BACKGROUND = {
+  relationType: "",
+  relationTypeOther: "",
+  knownPeriod: "",
+  closeness: "",
+  myMbti: "",
+  targetMbti: CRUSH_MBTI_UNKNOWN,
+};
+
 /** Promise 거부값이 Event 등 비-Error 일 때 [object Event] 방지 */
 function rejectReasonToMessage(err, fallback) {
   if (typeof err === "string" && err.trim()) return err;
@@ -30,18 +46,20 @@ function rejectReasonToMessage(err, fallback) {
 
 export default function useAnalysis() {
   const [stage, setStage] = useState("main");
-  /** pickTier: 무료/유료 카드 선택 전 · input: 캡처 입력 플로우 */
+  /** pickTier: 무료/유료 카드 선택 전 · input: 입력 플로우 */
   const [flowPhase, setFlowPhase] = useState("pickTier");
   /** free | premium — UI 탭 (API mode와 동일) */
   const [activeTab, setActiveTabState] = useState("free");
   const [images, setImages] = useState([]);
   const [targetName, setTargetName] = useState("");
+  /** [C-2] 선택 주관식(상대 상황·궁금한 것) 겸 참고 메모 */
   const [memo, setMemo] = useState("");
-  const [relationship, setRelationship] = useState(null);
-  /** { q1: "A"|"B"|"skip", ... } */
-  const [behaviorAnswers, setBehaviorAnswers] = useState({});
-  /** 현실 맥락 5문항 — { meet: "lead", offline: "onlyme", ... } (무료·유료 공통) */
-  const [contextAnswers, setContextAnswers] = useState({});
+  /** [A] 배경 & MBTI */
+  const [background, setBackground] = useState(DEFAULT_BACKGROUND);
+  /** [B] 행동 8문항 — { meet: "lead", offline: "onlyme", ... } */
+  const [behaviorCheck, setBehaviorCheck] = useState({});
+  /** [C-1] 필수 주관식 */
+  const [story, setStory] = useState("");
   /** 무료 결과에서 '결제하고 바로 열기' — 입력 화면 없이 결제 모달만 띄운다 */
   const [upgradePayOpen, setUpgradePayOpen] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
@@ -60,28 +78,32 @@ export default function useAnalysis() {
   const imageCount = images.length;
   /** 프로필 사진 제외한 대화 캡처 수 */
   const chatImageCount = images.filter((i) => i.role !== "profile").length;
-  const maxImages =
-    activeTab === "premium" ? MAX_IMAGES_PREMIUM : MAX_IMAGES_FREE;
+  const maxImages = chatImageCap(activeTab);
   const isMulti = chatImageCount >= 2;
   const hasMemo = memo.trim().length > 0;
   const isPremiumTab = activeTab === "premium";
 
-  const answeredCount = Object.keys(behaviorAnswers).length;
-  const allBehaviorAnswered = answeredCount === BEHAVIOR_QUESTIONS.length;
-
-  const contextAnsweredCount = CONTEXT_QUESTIONS.filter(
-    (q) => contextAnswers[q.id] !== undefined,
+  const checkAnsweredCount = CRUSH_QUESTIONS.filter(
+    (q) => behaviorCheck[q.id] !== undefined,
   ).length;
-  const allContextAnswered = contextAnsweredCount === CONTEXT_QUESTIONS.length;
+  const allCheckAnswered = checkAnsweredCount === CRUSH_QUESTIONS.length;
+  const backgroundComplete = Boolean(
+    background.relationType &&
+      (background.relationType !== "other" ||
+        background.relationTypeOther.trim().length > 0) &&
+      background.knownPeriod &&
+      background.closeness &&
+      background.myMbti,
+  );
+  const storyComplete = story.trim().length >= CRUSH_STORY_MIN_LEN;
 
-  /** 무료·유료 모두 '캡처 + 현실 맥락 5문항'이 기본 입력이다 */
-  const canAnalyze = isPremiumTab
-    ? chatImageCount >= 1 &&
-      imageCount <= MAX_IMAGES_PREMIUM &&
-      allContextAnswered
-    : chatImageCount >= 1 &&
-      chatImageCount <= MAX_IMAGES_FREE &&
-      allContextAnswered;
+  /** 무료·유료 모두 '배경 + 8문항 + 주관식 + 캡처'가 기본 입력이다 */
+  const canAnalyze =
+    chatImageCount >= 1 &&
+    chatImageCount <= maxImages &&
+    backgroundComplete &&
+    allCheckAnswered &&
+    storyComplete;
 
   useEffect(() => {
     (async () => {
@@ -113,13 +135,6 @@ export default function useAnalysis() {
     })();
   }, []);
 
-  /** Free 탭에서는 캡처만 — 메모 비움 */
-  useEffect(() => {
-    if (!isPremiumTab) {
-      setMemo("");
-    }
-  }, [isPremiumTab]);
-
   const addImages = useCallback(
     (files, opts = {}) => {
       const role = opts.role === "profile" ? "profile" : "chat";
@@ -135,15 +150,10 @@ export default function useAnalysis() {
           if (img?.preview) URL.revokeObjectURL(img.preview);
         };
 
-        /** 프로필: 1장만 유지, 자리가 없으면 마지막 대화 캡처와 교체 */
+        /** 프로필: 1장만 유지(대화 캡처 자리는 건드리지 않는다) */
         if (role === "profile") {
-          if (activeTab !== "premium") return prev;
           prev.filter((i) => i.role === "profile").forEach(revoke);
-          let base = prev.filter((i) => i.role !== "profile");
-          if (base.length >= cap) {
-            revoke(base[base.length - 1]);
-            base = base.slice(0, Math.max(0, cap - 1));
-          }
+          const base = prev.filter((i) => i.role !== "profile");
           return [
             ...base,
             { file: picked[0], preview: URL.createObjectURL(picked[0]), role },
@@ -159,8 +169,6 @@ export default function useAnalysis() {
         }));
         return added.length ? [...prev, ...added] : prev;
       });
-
-      /** 프리미엄: 프로필 포함 상한 유지(대화 상한은 프로필과 별개로 계산) */
     },
     [activeTab],
   );
@@ -173,23 +181,21 @@ export default function useAnalysis() {
     });
   }, []);
 
-  /** 탭 전환 시 장 수 상한·메모 정리 */
+  /** 탭 전환 — 입력값(배경·문항·주관식)은 그대로 두고 캡처 장수만 상한에 맞춘다 */
   const handleTabChange = useCallback((tabId) => {
     setActiveTabState(tabId);
-    if (tabId === "free") {
-      setMemo("");
-      setImages((prev) => {
-        /** 무료는 대화 1장만 — 프로필 사진과 나머지 대화는 반납 */
-        const chats = prev.filter((i) => i.role !== "profile");
-        const kept = chats.slice(0, MAX_IMAGES_FREE);
-        prev.forEach((img) => {
-          if (!kept.includes(img) && img?.preview) {
-            URL.revokeObjectURL(img.preview);
-          }
-        });
-        return kept;
+    const cap = tabId === "premium" ? MAX_IMAGES_PREMIUM : MAX_IMAGES_FREE;
+    setImages((prev) => {
+      const chats = prev.filter((i) => i.role !== "profile");
+      const profiles = prev.filter((i) => i.role === "profile").slice(0, 1);
+      const kept = [...chats.slice(0, cap), ...profiles];
+      prev.forEach((img) => {
+        if (!kept.includes(img) && img?.preview) {
+          URL.revokeObjectURL(img.preview);
+        }
       });
-    }
+      return kept;
+    });
   }, []);
 
   /** 티어 카드에서 선택 후 입력 단계로 */
@@ -210,21 +216,21 @@ export default function useAnalysis() {
     setImages([]);
     setTargetName("");
     setMemo("");
-    setRelationship(null);
-    setBehaviorAnswers({});
-    setContextAnswers({});
+    setBackground(DEFAULT_BACKGROUND);
+    setBehaviorCheck({});
+    setStory("");
     setUpgradePayOpen(false);
     setActiveTabState("free");
     setFlowPhase("pickTier");
     setFromFreeResult(false);
   }, [images]);
 
-  const setBehaviorAnswer = useCallback((questionId, choice) => {
-    setBehaviorAnswers((prev) => ({ ...prev, [questionId]: choice }));
+  const setBackgroundField = useCallback((key, value) => {
+    setBackground((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const setContextAnswer = useCallback((questionId, value) => {
-    setContextAnswers((prev) => ({ ...prev, [questionId]: value }));
+  const setCheckAnswer = useCallback((questionId, choice) => {
+    setBehaviorCheck((prev) => ({ ...prev, [questionId]: choice }));
   }, []);
 
   const startLoading = useCallback(
@@ -284,49 +290,29 @@ export default function useAnalysis() {
         modeOverride ||
         (isPremiumTab ? ANALYSIS_MODE.PREMIUM : ANALYSIS_MODE.FREE);
 
-      const imageTier =
-        mode === ANALYSIS_MODE.PREMIUM ? "premium" : "free";
-      /** 프리미엄은 대화 여러 장 + 프로필 1장(역할 표시해 전송) */
-      const forEncode =
+      const imageTier = mode === ANALYSIS_MODE.PREMIUM ? "premium" : "free";
+      /** 무료 3+1장 / 유료 8+1장 — 상한 안에서 대표 장만 인코딩 */
+      const sendCap =
         mode === ANALYSIS_MODE.PREMIUM
-          ? selectImagesForApi(images, MAX_IMAGES_SENT_PREMIUM)
-          : images;
-      const toEncode =
-        mode === ANALYSIS_MODE.PREMIUM
-          ? forEncode
-          : forEncode.filter((i) => i.role !== "profile").slice(0, MAX_IMAGES_FREE);
-      const total = toEncode.length;
-      const base64Images = await Promise.all(
-        toEncode.map(async (img) => {
-          const converted = await fileToBase64(img.file, total, undefined, {
-            tier: imageTier,
-          });
-          return {
-            base64Data: converted.base64Data,
-            mimeType: converted.mimeType,
-            role: img.role === "profile" ? "profile" : "chat",
-          };
-        }),
-      );
+          ? MAX_IMAGES_SENT_PREMIUM
+          : MAX_IMAGES_SENT_FREE;
+      const toEncode = selectImagesForApi(images, sendCap);
+
+      const { images: base64Images } = await encodeImagesForApi(toEncode, {
+        tier: imageTier,
+      });
 
       const payload = {
         deviceId,
         targetName: targetName || "미지정",
-        memo:
-          mode === ANALYSIS_MODE.FREE
-            ? ""
-            : (memo && String(memo).trim()) || "",
+        memo: (memo && String(memo).trim()) || "",
         images: base64Images,
         paymentId,
         mode,
-        /** 현실 맥락 5문항 — 무료에서도 분석에 반영 */
-        contextAnswers,
-        ...(mode === ANALYSIS_MODE.FREE
-          ? {}
-          : {
-              relationship: relationship || undefined,
-              behaviorAnswers,
-            }),
+        /** 설계서 v2 [A][B][C] */
+        background,
+        behaviorCheck,
+        story,
       };
 
       if (isDevModeClient()) {
@@ -367,15 +353,7 @@ export default function useAnalysis() {
       setGeminiErrorDetail(null);
       return data;
     },
-    [
-      images,
-      targetName,
-      memo,
-      isPremiumTab,
-      relationship,
-      behaviorAnswers,
-      contextAnswers,
-    ],
+    [images, targetName, memo, isPremiumTab, background, behaviorCheck, story],
   );
 
   const requestAnalysis = useCallback(async () => {
@@ -419,7 +397,7 @@ export default function useAnalysis() {
                 setActiveTabState("premium");
                 setStage("payment");
                 setError(
-                  "무료 횟수가 부족해요. 프리미엄 탭에서 결제 후 진행해 주세요.",
+                  "무료 횟수가 부족해요. 정밀 리포트 탭에서 결제 후 진행해 주세요.",
                 );
                 return null;
               }
@@ -435,7 +413,7 @@ export default function useAnalysis() {
         return;
       }
       setError(
-        "무료 빠른 추정 3회를 모두 사용했어요. 프리미엄 리포트를 위해 결제를 진행해 주세요.",
+        "무료 분석 횟수를 모두 사용했어요. 정밀 리포트를 위해 결제를 진행해 주세요.",
       );
       setActiveTabState("premium");
       setStage("payment");
@@ -457,7 +435,7 @@ export default function useAnalysis() {
             setActiveTabState("premium");
             setStage("payment");
             setError(
-              "무료 횟수가 부족해요. 프리미엄 탭에서 결제 후 진행해 주세요.",
+              "무료 횟수가 부족해요. 정밀 리포트 탭에서 결제 후 진행해 주세요.",
             );
             return null;
           }
@@ -495,7 +473,7 @@ export default function useAnalysis() {
   }, []);
 
   /**
-   * 무료 결과의 잠금 CTA → 이미 올린 캡처·5문항 그대로 결제 모달로 직행.
+   * 무료 결과의 잠금 CTA → 이미 올린 캡처·8문항·주관식 그대로 결제 모달로 직행.
    * (다시 입력하지 않는다) */
   const openUpgradePayment = useCallback(() => {
     setError(null);
@@ -506,7 +484,7 @@ export default function useAnalysis() {
     setUpgradePayOpen(false);
   }, []);
 
-  /** Free 결과 → 프리미엄 탭으로 (이미지·이름 유지) */
+  /** Free 결과 → 프리미엄 탭으로 (입력값 유지) */
   const switchToPremiumTab = useCallback(() => {
     clearInterval(timerRef.current);
     setStage("main");
@@ -531,9 +509,9 @@ export default function useAnalysis() {
     setImages([]);
     setTargetName("");
     setMemo("");
-    setRelationship(null);
-    setBehaviorAnswers({});
-    setContextAnswers({});
+    setBackground(DEFAULT_BACKGROUND);
+    setBehaviorCheck({});
+    setStory("");
     setUpgradePayOpen(false);
     setError(null);
     setGeminiErrorDetail(null);
@@ -557,17 +535,19 @@ export default function useAnalysis() {
     images,
     targetName,
     memo,
-    relationship,
-    behaviorAnswers,
-    contextAnswers,
-    answeredCount,
-    allBehaviorAnswered,
-    contextAnsweredCount,
-    allContextAnswered,
+    background,
+    behaviorCheck,
+    story,
+    checkAnsweredCount,
+    allCheckAnswered,
+    backgroundComplete,
+    storyComplete,
     upgradePayOpen,
     openUpgradePayment,
     closeUpgradePayment,
-    setRelationship,
+    setBackgroundField,
+    setCheckAnswer,
+    setStory,
     loadingStep,
     result,
     freeCount,
@@ -588,8 +568,6 @@ export default function useAnalysis() {
     removeImage,
     setTargetName,
     setMemo,
-    setBehaviorAnswer,
-    setContextAnswer,
     requestAnalysis,
     onPaymentComplete,
     onPaymentCancel,
