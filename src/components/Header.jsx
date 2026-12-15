@@ -25,7 +25,7 @@ export default function Header({ freeRemaining: _freeRemaining, onGoHome }) {
               <span className="text-sm">💬</span>
             </span>
             <span className="font-bold text-gray-900 text-sm truncate">
-              카톡 MBTI 스캐너
+              카톡 썸 스캐너
             </span>
           </button>
         ) : (
@@ -37,7 +37,7 @@ export default function Header({ freeRemaining: _freeRemaining, onGoHome }) {
               <span className="text-sm">💬</span>
             </div>
             <span className="font-bold text-gray-900 text-sm">
-              카톡 MBTI 스캐너
+              카톡 썸 스캐너
             </span>
           </>
         )}

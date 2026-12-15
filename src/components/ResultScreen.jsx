@@ -204,6 +204,7 @@ export default function ResultScreen({
   onReset,
   analysisMode = ANALYSIS_MODE.FREE,
   onGoPremium,
+  onAddCapturesThenPay,
 }) {
   const [axisExpanded, setAxisExpanded] = useState(() =>
     Object.fromEntries(AXIS_ORDER.map((k) => [k, false])),
@@ -326,6 +327,7 @@ export default function ResultScreen({
         result={result}
         targetName={targetName}
         onGoPremium={onGoPremium}
+        onAddCapturesThenPay={onAddCapturesThenPay}
         onReset={onReset}
       />
     );
@@ -571,7 +573,7 @@ export default function ResultScreen({
             className="mt-3 text-[9px] font-semibold text-right"
             style={{ color: "#a98d4f" }}
           >
-            카톡 MBTI 스캐너 · 캡처해서 보내도 좋아요
+            카톡 썸 스캐너 · 캡처해서 보내도 좋아요
           </p>
         </div>
       ) : (

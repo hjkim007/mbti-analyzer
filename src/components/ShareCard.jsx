@@ -62,7 +62,7 @@ export default function ShareCard({ result, targetName }) {
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: "카톡 MBTI 스캐너 — 말투로 읽는 속마음",
+            title: "카톡 썸 스캐너 — 말투로 읽는 속마음",
             text,
           });
           setNote("공유 창을 열었어요");
@@ -71,7 +71,7 @@ export default function ShareCard({ result, targetName }) {
       }
       if (navigator?.share) {
         await navigator.share({
-          title: "카톡 MBTI 스캐너 — 말투로 읽는 속마음",
+          title: "카톡 썸 스캐너 — 말투로 읽는 속마음",
           text,
           url: shareUrl(),
         });

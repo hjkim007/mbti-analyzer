@@ -17,6 +17,7 @@ import {
 import { selectImagesForApi } from "@/lib/analysis-images";
 import { normalizeGeminiAnalysisResult } from "@/lib/analysis-result-normalize";
 import { sanitizeBehaviorAnswers } from "@/lib/behavior-answers-sanitize";
+import { sanitizeContextAnswers } from "@/lib/context-answers";
 import {
   isDevModeServer,
   summarizeAnalyzeBodyForLog,
@@ -77,6 +78,7 @@ export async function POST(request) {
       mode: rawMode,
       relationship: rawRelationship,
       behaviorAnswers: rawBehaviorAnswers,
+      contextAnswers: rawContextAnswers,
     } = body;
 
     if (devMode) {
@@ -168,14 +170,19 @@ export async function POST(request) {
 
     const relationship = sanitizeRelationship(rawRelationship);
     const behaviorAnswers = sanitizeBehaviorAnswers(rawBehaviorAnswers);
+    /** 현실 맥락 5문항 — 무료·유료 공통 입력 */
+    const contextAnswers = sanitizeContextAnswers(rawContextAnswers);
 
     if (mode === ANALYSIS_MODE.PREMIUM) {
-      if (!relationship || !behaviorAnswers) {
+      /** 통합 퍼널: 5문항이 기본. (레거시: 관계+7문항 조합도 허용) */
+      const hasContext = Boolean(contextAnswers);
+      const hasLegacy = Boolean(relationship && behaviorAnswers);
+      if (!hasContext && !hasLegacy) {
         return NextResponse.json(
           {
             success: false,
             error: "INVALID_INPUT",
-            message: "관계 선택과 행동 문항 7개에 모두 답해주세요",
+            message: "현실 맥락 5문항에 모두 답해주세요",
           },
           { status: 400 },
         );
@@ -193,6 +200,7 @@ export async function POST(request) {
           mode === ANALYSIS_MODE.FREE ? null : relationship,
         behaviorAnswers:
           mode === ANALYSIS_MODE.FREE ? {} : behaviorAnswers,
+        contextAnswers,
       });
     } catch (err) {
       const devErr = devMode

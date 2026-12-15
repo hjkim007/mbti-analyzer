@@ -3,37 +3,25 @@
 import { useState, useCallback, useMemo } from "react";
 import UploadCard from "@/components/UploadCard";
 import AnalyzeButton from "@/components/AnalyzeButton";
-import { RELATIONSHIP_OPTIONS } from "@/constants/mbti-data";
-import { BEHAVIOR_QUESTIONS } from "@/constants/behavior-questions";
+import ContextQuestions from "@/components/ContextQuestions";
 import { MAX_IMAGES_SENT_PREMIUM } from "@/lib/analysis-tier";
-
-const REL_GRID_ICONS = {
-  friend: "👫",
-  some: "💘",
-  lover: "💑",
-  coworker: "💼",
-  family: "🏠",
-  crush: "🥺",
-  acquaintance: "🤝",
-  other: "✨",
-};
+import { CONTEXT_QUESTIONS } from "@/constants/context-questions";
 
 /**
- * 프리미엄 입력 — 업로드 → 관계 → 문항 1개씩 → 입력 확인·분석
+ * 프리미엄 입력 — 업로드 → 현실 맥락 5문항 → 확인(메모)·결제.
+ * 무료와 같은 5문항을 쓴다(통합 퍼널). 무료 결과에서 올라온 경우 이미 고른 답이 그대로 남아 있다.
  */
 export default function PremiumInputWizard({
   onBackToTier,
   images,
   targetName,
   memo,
-  relationship,
-  behaviorAnswers,
   onAddImages,
   onRemoveImage,
   onTargetNameChange,
   onMemoChange,
-  onRelationshipChange,
-  onBehaviorAnswer,
+  contextAnswers,
+  onContextAnswer,
   maxImages,
   requestAnalysis,
   canAnalyze,
@@ -42,7 +30,7 @@ export default function PremiumInputWizard({
   isMulti,
   hasMemo,
   imageCount,
-  allBehaviorAnswered,
+  allContextAnswered,
   formIncompleteHint,
   /** 무료 결과의 잠금 CTA로 들어온 경우 — "이미 올린 캡처 그대로" 안내 */
   isUpgrade = false,
@@ -50,9 +38,9 @@ export default function PremiumInputWizard({
   const [step, setStep] = useState(0);
   const [fadeKey, setFadeKey] = useState(0);
 
-  const nQ = BEHAVIOR_QUESTIONS.length;
-  /** 0 업로드, 1 관계, 2..(1+nQ) 문항, 마지막 입력 확인 */
-  const totalSteps = 2 + nQ + 1;
+  const nQ = CONTEXT_QUESTIONS.length;
+  /** 0 업로드 · 1 현실 맥락 5문항 · 2 입력 확인 */
+  const totalSteps = 3;
   const lastStep = totalSteps - 1;
 
   const goTo = useCallback((n) => {
@@ -60,9 +48,10 @@ export default function PremiumInputWizard({
     setStep(n);
   }, []);
 
-  const questionIndex = step >= 2 && step <= 1 + nQ ? step - 2 : -1;
-  const currentQuestion =
-    questionIndex >= 0 ? BEHAVIOR_QUESTIONS[questionIndex] : null;
+  const answeredCount = useMemo(
+    () => CONTEXT_QUESTIONS.filter((q) => contextAnswers?.[q.id] !== undefined).length,
+    [contextAnswers],
+  );
 
   const progress = useMemo(
     () => ((step + 1) / totalSteps) * 100,
@@ -71,45 +60,20 @@ export default function PremiumInputWizard({
 
   const canGoNext = useCallback(() => {
     if (step === 0) return imageCount >= 1;
-    if (step === 1) return relationship !== null;
-    if (questionIndex >= 0 && currentQuestion) {
-      return behaviorAnswers[currentQuestion.id] !== undefined;
-    }
+    if (step === 1) return allContextAnswered;
     return true;
-  }, [
-    step,
-    imageCount,
-    relationship,
-    questionIndex,
-    currentQuestion,
-    behaviorAnswers,
-  ]);
+  }, [step, imageCount, allContextAnswered]);
 
   const goNext = () => {
     if (canGoNext() && step < lastStep) goTo(step + 1);
   };
-
-  const isQuestionStep = step >= 2 && step <= 1 + nQ;
 
   const goPrev = () => {
     if (step > 0) goTo(step - 1);
   };
 
   const stepLabel =
-    step === 0
-      ? "대화 캡처"
-      : step === 1
-        ? "관계 설정"
-        : questionIndex >= 0
-          ? `질문 ${questionIndex + 1}/${nQ}`
-          : "입력 확인";
-
-  const handleAnswer = (qId, choice) => {
-    onBehaviorAnswer(qId, choice);
-    setTimeout(() => {
-      if (step < lastStep) goTo(step + 1);
-    }, 380);
-  };
+    step === 0 ? "대화 캡처" : step === 1 ? "현실 맥락" : "입력 확인";
 
   const accent = "var(--mbti-warm-accent)";
   const accentLight = "var(--mbti-warm-accent-light)";
@@ -213,155 +177,23 @@ export default function PremiumInputWizard({
           <div>
             <StepBadge num="02" />
             <h2
-              className="text-2xl font-extrabold leading-snug mb-3"
+              className="text-2xl font-extrabold leading-snug mb-2"
               style={{ color: "var(--mbti-warm-text)" }}
             >
-              이 사람과
+              카톡 밖 현실은
               <br />
-              어떤 사이인가요?
+              어때요?
             </h2>
             <p
-              className="text-sm mb-6 leading-relaxed"
+              className="text-sm mb-5 leading-relaxed"
               style={{ color: "var(--mbti-warm-text-muted)" }}
             >
-              썸인지 친구인지에 따라, 같은 말투도 다르게 읽혀요
+              버튼 5번이면 끝나요. 같은 말투도 만나서의 온도에 따라 다르게 읽혀요.
             </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {RELATIONSHIP_OPTIONS.map((opt) => {
-                const active = relationship === opt.value;
-                const icon = REL_GRID_ICONS[opt.value] || "✨";
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      onRelationshipChange(opt.value);
-                      setTimeout(() => goTo(2), 350);
-                    }}
-                    className="mbti-warm-card p-4 text-center text-sm font-semibold transition-all duration-200 active:scale-[0.98]"
-                    style={{
-                      borderWidth: active ? "1.5px" : "1px",
-                      borderColor: active
-                        ? "rgba(232,120,10,0.35)"
-                        : "var(--mbti-warm-border)",
-                      background: active
-                        ? "rgba(255,255,255,0.95)"
-                        : "var(--mbti-warm-card)",
-                      color: active
-                        ? "var(--mbti-warm-text)"
-                        : "var(--mbti-warm-text-body)",
-                      transform: active ? "scale(1.02)" : "scale(1)",
-                      boxShadow: active
-                        ? "0 4px 20px rgba(232,120,10,0.12)"
-                        : undefined,
-                    }}
-                  >
-                    <span className="text-2xl block mb-2">{icon}</span>
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {isQuestionStep && questionIndex >= 0 && currentQuestion && (
-          <div>
-            <div className="flex justify-between items-center mb-7">
-              <span
-                className="mbti-warm-card text-xs font-bold px-3.5 py-1.5 rounded-full"
-                style={{ color: "var(--mbti-warm-text-body)" }}
-              >
-                Q{questionIndex + 1} / {nQ}
-              </span>
-              <div className="flex gap-1">
-                {BEHAVIOR_QUESTIONS.map((q, i) => {
-                  const done = behaviorAnswers[q.id] !== undefined;
-                  const here = i === questionIndex;
-                  return (
-                    <div
-                      key={q.id}
-                      className="h-1.5 rounded transition-all duration-300"
-                      style={{
-                        width: here ? 20 : 7,
-                        background: done
-                          ? here
-                            ? accent
-                            : accentLight
-                          : here
-                            ? accent
-                            : "rgba(232,120,10,0.12)",
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-            <h2
-              className="text-xl font-bold mb-8 leading-snug min-h-[4rem]"
-              style={{ color: "var(--mbti-warm-text)" }}
-            >
-              {currentQuestion.question}
-            </h2>
-            <div className="flex flex-col gap-3">
-              {["A", "B"].map((choice) => {
-                const text =
-                  choice === "A"
-                    ? currentQuestion.optionA
-                    : currentQuestion.optionB;
-                const active =
-                  behaviorAnswers[currentQuestion.id] === choice;
-                return (
-                  <button
-                    key={choice}
-                    type="button"
-                    onClick={() =>
-                      handleAnswer(currentQuestion.id, choice)
-                    }
-                    className="mbti-warm-card text-left p-5 flex gap-3.5 items-start transition-all duration-200"
-                    style={{
-                      borderWidth: active ? "1.5px" : "1px",
-                      borderColor: active
-                        ? "rgba(232,120,10,0.35)"
-                        : "var(--mbti-warm-border)",
-                      fontWeight: active ? 600 : 400,
-                      color: active
-                        ? "var(--mbti-warm-text)"
-                        : "var(--mbti-warm-text-body)",
-                    }}
-                  >
-                    <span
-                      className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                      style={{
-                        border: active
-                          ? `2.5px solid ${accent}`
-                          : "2px solid #c4b49a",
-                        background: active ? accent : "transparent",
-                        color: active ? "#fff" : "var(--mbti-warm-text-muted)",
-                      }}
-                    >
-                      {choice}
-                    </span>
-                    <span className="text-sm leading-relaxed pt-1">{text}</span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() =>
-                  handleAnswer(currentQuestion.id, "skip")
-                }
-                className="py-2.5 text-sm font-medium bg-transparent border-0 cursor-pointer"
-                style={{
-                  color:
-                    behaviorAnswers[currentQuestion.id] === "skip"
-                      ? accent
-                      : "var(--mbti-warm-text-muted)",
-                }}
-              >
-                잘 모르겠어요 →
-              </button>
-            </div>
+            <ContextQuestions
+              answers={contextAnswers || {}}
+              onAnswer={onContextAnswer}
+            />
           </div>
         )}
 
@@ -381,7 +213,7 @@ export default function PremiumInputWizard({
               style={{ color: "var(--mbti-warm-text-muted)" }}
             >
               캡처에 안 담긴 분위기가 있으면 한 줄만 적어주세요. 없으면 그냥
-              분석 시작해도 돼요. (선택)
+              결제하고 시작해도 돼요. (선택)
             </p>
             <div
               className="mbti-warm-card p-4 mb-4"
@@ -437,13 +269,7 @@ export default function PremiumInputWizard({
               </div>
               <div>📸 사진 {imageCount}장</div>
               <div>
-                👥{" "}
-                {RELATIONSHIP_OPTIONS.find((r) => r.value === relationship)
-                  ?.label || "—"}
-              </div>
-              <div>
-                ✅{" "}
-                {Object.keys(behaviorAnswers).length}/{nQ} 문항
+                ✅ 현실 맥락 {answeredCount}/{nQ} 문항
               </div>
               {memo.trim() ? <div>📝 추가 메모 있음</div> : null}
             </div>
@@ -457,8 +283,9 @@ export default function PremiumInputWizard({
               isLoading={isAnalysisBusy}
               isDeepTab
               memoLength={memo.trim().length}
-              relationshipOk={Boolean(relationship)}
-              behaviorOk={allBehaviorAnswered}
+              showRelationship={false}
+              behaviorOk={allContextAnswered}
+              questionCount={nQ}
               formIncompleteHint={formIncompleteHint}
             />
           </div>
@@ -482,17 +309,9 @@ export default function PremiumInputWizard({
               ← {step === 0 ? "처음으로" : "이전"}
             </button>
             <div className="flex gap-1.5 items-center">
-              {[0, 1, 2, 3].map((gi) => {
-                const inUpload = gi === 0 && step === 0;
-                const inRel = gi === 1 && step === 1;
-                const inQ = gi === 2 && isQuestionStep;
-                const inMemo = gi === 3 && step === lastStep;
-                const active = inUpload || inRel || inQ || inMemo;
-                const past =
-                  (gi === 0 && step > 0) ||
-                  (gi === 1 && step > 1) ||
-                  (gi === 2 && step > 1 + nQ) ||
-                  (gi === 3 && false);
+              {[0, 1, 2].map((gi) => {
+                const active = gi === step;
+                const past = gi < step;
                 return (
                   <div
                     key={gi}
@@ -519,9 +338,7 @@ export default function PremiumInputWizard({
                 disabled={!canGoNext()}
                 className="mbti-warm-card px-4 py-2.5 text-xs font-semibold shrink-0 transition-all"
                 style={{
-                  color: canGoNext()
-                    ? accent
-                    : "var(--mbti-warm-text-muted)",
+                  color: canGoNext() ? accent : "var(--mbti-warm-text-muted)",
                   opacity: canGoNext() ? 1 : 0.6,
                 }}
               >

@@ -14,13 +14,17 @@ export default function PaymentModal({
   isProcessing,
   /** Premium 탭에서 연 결제 여부 (무료 한도 소진 후 자동 전환 시에도 true) */
   isDeepTab = false,
+  /** 무료 결과 화면에서 바로 연 결제 (입력 재요청 없음) */
+  fromResult = false,
 }) {
   if (!isOpen) return null;
 
   const title = "속마음 리포트 결제";
-  const desc = isDeepTab
-    ? "대화 최대 5장으로 판정까지 한 번에 정리해요"
-    : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. 판정까지 보려면 결제해 주세요`;
+  const desc = fromResult
+    ? "지금 본 캡처·답변 그대로, 판정까지 한 번에 정리해요"
+    : isDeepTab
+      ? "대화 최대 5장으로 판정까지 한 번에 정리해요"
+      : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. 판정까지 보려면 결제해 주세요`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

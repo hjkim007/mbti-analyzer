@@ -289,7 +289,7 @@ export async function drawShareCard(canvas, result, targetName, opts = {}) {
   ctx.textAlign = "left";
   ctx.fillStyle = "#6b5836";
   ctx.font = `900 34px ${FONT}`;
-  ctx.fillText("카톡 MBTI 스캐너", padX, footY + 56);
+  ctx.fillText("카톡 썸 스캐너", padX, footY + 56);
 
   ctx.fillStyle = "#9a8770";
   ctx.font = `600 26px ${FONT}`;

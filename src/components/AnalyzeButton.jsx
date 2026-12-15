@@ -16,7 +16,11 @@ export default function AnalyzeButton({
   isDeepTab,
   memoLength = 0,
   relationshipOk = false,
+  /** 관계 선택 단계가 없는 통합 퍼널에서는 칩을 숨긴다 */
+  showRelationship = true,
   behaviorOk = false,
+  /** 문항 수 표시용 (무료=현실 맥락 5문항, 유료=동일) */
+  questionCount = BEHAVIOR_QUESTIONS.length,
   formIncompleteHint = null,
   /** 무료 캡처만 모드 — 관계·문항 칩 숨김 */
   freePhotoOnly = false,
@@ -31,8 +35,8 @@ export default function AnalyzeButton({
       return "프리미엄 속마음 리포트 요청 (결제)";
     }
     if (isMulti && hasMemo) return "종합 속마음 분석 요청";
-    if (isMulti) return `캡처 ${imageCount}장으로 속마음 훑어보기`;
-    return "속마음 빠르게 훑어보기";
+    if (isMulti) return `캡처 ${imageCount}장으로 썸 훑어보기`;
+    return "내 썸 온도 확인하기 (무료)";
   })();
 
   const useWarmCta =
@@ -52,15 +56,17 @@ export default function AnalyzeButton({
             {imageCount > 0 ? "✓" : "○"} 캡처{" "}
             {imageCount > 0 ? `${imageCount}장` : "없음"}
           </span>
-          <span
-            className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
-              relationshipOk
-                ? "bg-green-50 text-green-600"
-                : "bg-white/40 text-gray-400"
-            }`}
-          >
-            {relationshipOk ? "✓" : "○"} 관계
-          </span>
+          {showRelationship && (
+            <span
+              className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
+                relationshipOk
+                  ? "bg-green-50 text-green-600"
+                  : "bg-white/40 text-gray-400"
+              }`}
+            >
+              {relationshipOk ? "✓" : "○"} 관계
+            </span>
+          )}
           <span
             className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
               behaviorOk
@@ -68,7 +74,7 @@ export default function AnalyzeButton({
                 : "bg-white/40 text-gray-400"
             }`}
           >
-            {behaviorOk ? "✓" : "○"} 문항 {BEHAVIOR_QUESTIONS.length}
+            {behaviorOk ? "✓" : "○"} 문항 {questionCount}
           </span>
           {isDeepTab && (
             <span
@@ -108,6 +114,15 @@ export default function AnalyzeButton({
           >
             {imageCount > 0 ? "✓" : "○"} 캡처{" "}
             {imageCount > 0 ? `${imageCount}장` : "필요"}
+          </span>
+          <span
+            className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
+              behaviorOk
+                ? "bg-orange-50 text-orange-700"
+                : "bg-white/60 text-gray-400"
+            }`}
+          >
+            {behaviorOk ? "✓" : "○"} 현실 맥락 {questionCount}문항
           </span>
         </div>
       )}

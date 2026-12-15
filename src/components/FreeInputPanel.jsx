@@ -2,10 +2,13 @@
 
 import UploadCard from "@/components/UploadCard";
 import AnalyzeButton from "@/components/AnalyzeButton";
+import ContextQuestions from "@/components/ContextQuestions";
 import { MAX_IMAGES_FREE } from "@/lib/analysis-tier";
+import { CONTEXT_QUESTIONS } from "@/constants/context-questions";
 
 /**
- * 무료 빠른 추정 — 캡처만 (v5 톤)
+ * 무료 빠른 추정 — 캡처 1장 + 현실 맥락 5문항 → 온도까지.
+ * (말투만으로는 갈리지 않는 '실제 온도'를 버튼 5번으로 받아 결과에 반영한다)
  */
 export default function FreeInputPanel({
   onBackToTier,
@@ -22,7 +25,13 @@ export default function FreeInputPanel({
   isMulti,
   imageCount,
   formIncompleteHint,
+  contextAnswers,
+  onContextAnswer,
+  contextAnsweredCount,
 }) {
+  const answered = contextAnsweredCount ?? 0;
+  const total = CONTEXT_QUESTIONS.length;
+
   return (
     <div className="relative z-10 pb-28 max-w-lg mx-auto w-full px-1 mbti-warm-fade-in">
       <div className="sticky top-0 z-20 pt-2 pb-3 -mx-1 px-1 bg-gradient-to-b from-[#fffbf0] via-[#fffbf0]/95 to-transparent">
@@ -32,13 +41,13 @@ export default function FreeInputPanel({
               className="text-[11px] font-bold uppercase tracking-wider"
               style={{ color: "var(--mbti-warm-text-body)" }}
             >
-              대화 캡처
+              캡처 + 현실 맥락
             </span>
             <span
               className="text-[10px] font-mono"
               style={{ color: "#c4b49a" }}
             >
-              1/1
+              {imageCount > 0 ? "1" : "0"}/1 · {answered}/{total}
             </span>
           </div>
           <div
@@ -46,8 +55,9 @@ export default function FreeInputPanel({
             style={{ background: "rgba(232,120,10,0.08)" }}
           >
             <div
-              className="h-full w-full rounded-full"
+              className="h-full rounded-full transition-[width] duration-500 ease-out"
               style={{
+                width: `${((imageCount > 0 ? 1 : 0) + answered) / (1 + total) * 100}%`,
                 background:
                   "linear-gradient(90deg, var(--mbti-warm-accent), var(--mbti-warm-accent-light))",
               }}
@@ -83,11 +93,9 @@ export default function FreeInputPanel({
           className="text-sm mb-5 leading-relaxed"
           style={{ color: "var(--mbti-warm-text-muted)" }}
         >
-          무료 맛보기는 캡처 1장으로 진행돼요.
+          무료는 캡처 1장이면 돼요.
           <br />
-          여러 장으로 흐름·답장 텐션까지 보려면
-          <br />
-          프리미엄(최대 5장)에서 확인할 수 있어요.
+          여러 장으로 흐름·답장 텐션까지 보려면 프리미엄(최대 5장)에서.
         </p>
         <UploadCard
           images={images}
@@ -96,24 +104,62 @@ export default function FreeInputPanel({
           onRemoveImage={onRemoveImage}
           onTargetNameChange={onTargetNameChange}
           maxImages={maxImages}
-          tierHint="캡처만으로 1분 추정"
+          tierHint="대화 1장이면 충분"
           allowProfile={false}
         />
-        <AnalyzeButton
-          canAnalyze={canAnalyze}
-          freeCount={freeCount}
-          isMulti={isMulti}
-          hasMemo={false}
-          imageCount={imageCount}
-          onAnalyze={requestAnalysis}
-          isLoading={isAnalysisBusy}
-          isDeepTab={false}
-          memoLength={0}
-          relationshipOk
-          behaviorOk
-          formIncompleteHint={formIncompleteHint}
-          freePhotoOnly
-        />
+
+        {/* Step 02 — 현실 맥락 5문항 (버튼 5번, 15초) */}
+        <div className="mt-7 mb-2 px-0.5">
+          <div
+            className="inline-flex items-center gap-2 mb-3 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider border"
+            style={{
+              background: "rgba(232,120,10,0.08)",
+              borderColor: "rgba(232,120,10,0.12)",
+              color: "var(--mbti-warm-accent)",
+            }}
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ background: "var(--mbti-warm-accent)" }}
+            />
+            Step 02
+          </div>
+          <h3
+            className="text-[17px] font-extrabold leading-snug mb-1"
+            style={{ color: "var(--mbti-warm-text)" }}
+          >
+            카톡 밖 현실은 어때요?
+          </h3>
+          <p
+            className="text-[12px] mb-3 leading-relaxed"
+            style={{ color: "var(--mbti-warm-text-muted)" }}
+          >
+            버튼만 5번 누르면 돼요. 말투로는 안 갈리는 부분이 여기서 갈려요.
+          </p>
+          <ContextQuestions
+            answers={contextAnswers || {}}
+            onAnswer={onContextAnswer}
+          />
+        </div>
+
+        <div className="mt-5">
+          <AnalyzeButton
+            canAnalyze={canAnalyze}
+            freeCount={freeCount}
+            isMulti={isMulti}
+            hasMemo={false}
+            imageCount={imageCount}
+            onAnalyze={requestAnalysis}
+            isLoading={isAnalysisBusy}
+            isDeepTab={false}
+            memoLength={0}
+            relationshipOk
+            behaviorOk={answered === total}
+            questionCount={total}
+            formIncompleteHint={formIncompleteHint}
+            freePhotoOnly
+          />
+        </div>
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none">

@@ -125,7 +125,7 @@ export default function TierPickScreen({
           <span className="ml-auto text-[15px] font-black text-gray-900">→</span>
         </div>
         <p className="mt-0.5 text-[11.5px] font-semibold text-gray-800/80">
-          캡처 1장 · 10초 · 온도까지 무료 (남은 {remaining}회)
+          캡처 1장 + 5문항(15초) · 온도까지 무료 (남은 {remaining}회)
         </p>
       </button>
 
@@ -166,7 +166,7 @@ export default function TierPickScreen({
         <ol className="space-y-1.5">
           {[
             ["1", "카톡 캡처 올리기", "말풍선·시간·이모지까지 그대로"],
-            ["2", "지표 5개 세기", "선톡 · 질문 · 답장 텀 · 호칭 · 회피/여지"],
+            ["2", "현실 맥락 5문항", "만남·오프 온도·연락 주도권 — 버튼 5번"],
             ["3", "호감 온도 → 판정", "무료는 온도까지, 판정은 유료"],
           ].map(([n, t, d]) => (
             <li key={n} className="flex items-start gap-2">

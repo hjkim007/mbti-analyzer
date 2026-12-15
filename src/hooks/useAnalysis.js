@@ -14,6 +14,7 @@ import {
   ANALYSIS_MODE,
 } from "@/lib/analysis-tier";
 import { BEHAVIOR_QUESTIONS } from "@/constants/behavior-questions";
+import { CONTEXT_QUESTIONS } from "@/constants/context-questions";
 import {
   isDevModeClient,
   summarizeAnalyzeBodyForLog,
@@ -39,6 +40,10 @@ export default function useAnalysis() {
   const [relationship, setRelationship] = useState(null);
   /** { q1: "A"|"B"|"skip", ... } */
   const [behaviorAnswers, setBehaviorAnswers] = useState({});
+  /** 현실 맥락 5문항 — { meet: "lead", offline: "onlyme", ... } (무료·유료 공통) */
+  const [contextAnswers, setContextAnswers] = useState({});
+  /** 무료 결과에서 '결제하고 바로 열기' — 입력 화면 없이 결제 모달만 띄운다 */
+  const [upgradePayOpen, setUpgradePayOpen] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [result, setResult] = useState(null);
   const [freeCount, setFreeCount] = useState(null);
@@ -64,12 +69,19 @@ export default function useAnalysis() {
   const answeredCount = Object.keys(behaviorAnswers).length;
   const allBehaviorAnswered = answeredCount === BEHAVIOR_QUESTIONS.length;
 
+  const contextAnsweredCount = CONTEXT_QUESTIONS.filter(
+    (q) => contextAnswers[q.id] !== undefined,
+  ).length;
+  const allContextAnswered = contextAnsweredCount === CONTEXT_QUESTIONS.length;
+
+  /** 무료·유료 모두 '캡처 + 현실 맥락 5문항'이 기본 입력이다 */
   const canAnalyze = isPremiumTab
     ? chatImageCount >= 1 &&
       imageCount <= MAX_IMAGES_PREMIUM &&
-      relationship !== null &&
-      allBehaviorAnswered
-    : chatImageCount >= 1 && chatImageCount <= MAX_IMAGES_FREE;
+      allContextAnswered
+    : chatImageCount >= 1 &&
+      chatImageCount <= MAX_IMAGES_FREE &&
+      allContextAnswered;
 
   useEffect(() => {
     (async () => {
@@ -200,6 +212,8 @@ export default function useAnalysis() {
     setMemo("");
     setRelationship(null);
     setBehaviorAnswers({});
+    setContextAnswers({});
+    setUpgradePayOpen(false);
     setActiveTabState("free");
     setFlowPhase("pickTier");
     setFromFreeResult(false);
@@ -209,13 +223,19 @@ export default function useAnalysis() {
     setBehaviorAnswers((prev) => ({ ...prev, [questionId]: choice }));
   }, []);
 
+  const setContextAnswer = useCallback((questionId, value) => {
+    setContextAnswers((prev) => ({ ...prev, [questionId]: value }));
+  }, []);
+
   const startLoading = useCallback(
-    (apiPromise) => {
+    (apiPromise, modeOverride) => {
       const sessionAtLoad = ++loadingSessionRef.current;
       setStage("loading");
       setLoadingStep(0);
 
-      const mode = isPremiumTab ? ANALYSIS_MODE.PREMIUM : ANALYSIS_MODE.FREE;
+      const mode =
+        modeOverride ||
+        (isPremiumTab ? ANALYSIS_MODE.PREMIUM : ANALYSIS_MODE.FREE);
       const { messages } = getLoadingSteps(isMulti, hasMemo, imageCount, mode);
 
       let step = 0;
@@ -299,6 +319,8 @@ export default function useAnalysis() {
         images: base64Images,
         paymentId,
         mode,
+        /** 현실 맥락 5문항 — 무료에서도 분석에 반영 */
+        contextAnswers,
         ...(mode === ANALYSIS_MODE.FREE
           ? {}
           : {
@@ -352,6 +374,7 @@ export default function useAnalysis() {
       isPremiumTab,
       relationship,
       behaviorAnswers,
+      contextAnswers,
     ],
   );
 
@@ -455,16 +478,32 @@ export default function useAnalysis() {
 
       setError(null);
       setGeminiErrorDetail(null);
+      setUpgradePayOpen(false);
       const apiPromise = callAnalyzeApi(paymentId, ANALYSIS_MODE.PREMIUM);
-      startLoading(apiPromise);
+      /** 무료 결과에서 올라온 결제도 프리미엄 로딩 문구를 쓴다 */
+      startLoading(apiPromise, ANALYSIS_MODE.PREMIUM);
     },
     [callAnalyzeApi, startLoading],
   );
 
   const onPaymentCancel = useCallback(() => {
-    setStage("main");
+    setUpgradePayOpen(false);
+    /** 무료 결과에서 열었던 결제는 결과 화면으로 되돌아간다(입력 화면 아님) */
+    setStage((prev) => (prev === "payment" ? "main" : prev));
     setError(null);
     setGeminiErrorDetail(null);
+  }, []);
+
+  /**
+   * 무료 결과의 잠금 CTA → 이미 올린 캡처·5문항 그대로 결제 모달로 직행.
+   * (다시 입력하지 않는다) */
+  const openUpgradePayment = useCallback(() => {
+    setError(null);
+    setUpgradePayOpen(true);
+  }, []);
+
+  const closeUpgradePayment = useCallback(() => {
+    setUpgradePayOpen(false);
   }, []);
 
   /** Free 결과 → 프리미엄 탭으로 (이미지·이름 유지) */
@@ -494,6 +533,8 @@ export default function useAnalysis() {
     setMemo("");
     setRelationship(null);
     setBehaviorAnswers({});
+    setContextAnswers({});
+    setUpgradePayOpen(false);
     setError(null);
     setGeminiErrorDetail(null);
     setActiveTabState("free");
@@ -518,8 +559,14 @@ export default function useAnalysis() {
     memo,
     relationship,
     behaviorAnswers,
+    contextAnswers,
     answeredCount,
     allBehaviorAnswered,
+    contextAnsweredCount,
+    allContextAnswered,
+    upgradePayOpen,
+    openUpgradePayment,
+    closeUpgradePayment,
     setRelationship,
     loadingStep,
     result,
@@ -542,6 +589,7 @@ export default function useAnalysis() {
     setTargetName,
     setMemo,
     setBehaviorAnswer,
+    setContextAnswer,
     requestAnalysis,
     onPaymentComplete,
     onPaymentCancel,

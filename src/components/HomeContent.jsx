@@ -85,6 +85,9 @@ export default function HomeContent() {
         typeof result.oneLineConclusion === "string"
           ? result.oneLineConclusion
           : "",
+      /** 현실 맥락 5문항을 읽은 한 줄 (무료 결과에 표시) */
+      contextNote:
+        typeof result.contextNote === "string" ? result.contextNote : "",
       keyEvidenceSummary: Array.isArray(result.keyEvidenceSummary)
         ? result.keyEvidenceSummary
             .filter((x) => x && typeof x === "object")
@@ -254,6 +257,13 @@ export default function HomeContent() {
   };
 
   const handleGoPremium = useCallback(() => {
+    /** 무료 결과의 잠금 CTA → 다시 입력하지 않고 결제 모달로 직행 */
+    analysis.openUpgradePayment();
+  }, [analysis]);
+
+  /** 캡처를 더 넣고 싶을 때만 프리미엄 입력(업로드)으로 보낸다 */
+  const handleAddCapturesThenPay = useCallback(() => {
+    analysis.closeUpgradePayment();
     analysis.switchToPremiumTab();
     setTimeout(() => {
       formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -272,9 +282,8 @@ export default function HomeContent() {
     !analysis.isAnalysisBusy &&
     !analysis.canAnalyze
       ? analysis.isDeepTab
-        ? tierImagesOk &&
-            (!analysis.relationship || !analysis.allBehaviorAnswered)
-          ? "관계 선택과 7개 문항에 모두 답해주세요"
+        ? tierImagesOk && !analysis.allContextAnswered
+          ? "현실 맥락 5문항에 답해주세요"
           : !tierImagesOk
             ? `캡처를 1~${MAX_IMAGES_PREMIUM}장 올려주세요`
             : null
@@ -282,7 +291,9 @@ export default function HomeContent() {
           ? "캡처를 1장 이상 올려주세요"
           : analysis.imageCount > MAX_IMAGES_FREE
             ? `무료는 최대 ${MAX_IMAGES_FREE}장까지예요`
-            : null
+            : !analysis.allContextAnswered
+              ? "현실 맥락 5문항에 답하면 결과가 더 정확해져요"
+              : null
       : null;
 
   /** 결제 모달 중에도 프리미엄 마법사·무료 패널 언마운트 방지 */
@@ -371,14 +382,13 @@ export default function HomeContent() {
               images={analysis.images}
               targetName={analysis.targetName}
               memo={analysis.memo}
-              relationship={analysis.relationship}
-              behaviorAnswers={analysis.behaviorAnswers}
+              contextAnswers={analysis.contextAnswers}
+              onContextAnswer={analysis.setContextAnswer}
+              allContextAnswered={analysis.allContextAnswered}
               onAddImages={analysis.addImages}
               onRemoveImage={analysis.removeImage}
               onTargetNameChange={analysis.setTargetName}
               onMemoChange={analysis.setMemo}
-              onRelationshipChange={analysis.setRelationship}
-              onBehaviorAnswer={analysis.setBehaviorAnswer}
               maxImages={analysis.maxImages}
               requestAnalysis={analysis.requestAnalysis}
               canAnalyze={analysis.canAnalyze}
@@ -387,7 +397,6 @@ export default function HomeContent() {
               isMulti={analysis.isMulti}
               hasMemo={analysis.hasMemo}
               imageCount={analysis.imageCount}
-              allBehaviorAnswered={analysis.allBehaviorAnswered}
               formIncompleteHint={analyzeFormHint}
               isUpgrade={analysis.fromFreeResult}
             />
@@ -411,17 +420,25 @@ export default function HomeContent() {
               isMulti={analysis.isMulti}
               imageCount={analysis.imageCount}
               formIncompleteHint={analyzeFormHint}
+              contextAnswers={analysis.contextAnswers}
+              onContextAnswer={analysis.setContextAnswer}
+              contextAnsweredCount={analysis.contextAnsweredCount}
             />
           </div>
         )}
 
         <PaymentModal
-          isOpen={analysis.stage === "payment"}
+          isOpen={analysis.stage === "payment" || analysis.upgradePayOpen}
           analysisCount={analysis.freeCount?.used ?? FREE_LIMIT}
           onConfirm={handlePaymentConfirm}
-          onCancel={analysis.onPaymentCancel}
+          onCancel={
+            analysis.upgradePayOpen
+              ? analysis.closeUpgradePayment
+              : analysis.onPaymentCancel
+          }
           isProcessing={payment.isProcessing}
-          isDeepTab={analysis.isDeepTab}
+          isDeepTab={analysis.isDeepTab || analysis.upgradePayOpen}
+          fromResult={analysis.upgradePayOpen}
         />
 
         {analysis.stage === "loading" && (
@@ -444,6 +461,7 @@ export default function HomeContent() {
             onReset={analysis.reset}
             analysisMode={normalizedResult.analysisMode}
             onGoPremium={handleGoPremium}
+            onAddCapturesThenPay={handleAddCapturesThenPay}
           />
         )}
       </main>

@@ -47,6 +47,7 @@ export default function FreeResultLocked({
   result,
   targetName,
   onGoPremium,
+  onAddCapturesThenPay,
   onReset,
 }) {
   const [shareNote, setShareNote] = useState("");
@@ -61,6 +62,7 @@ export default function FreeResultLocked({
     confidence,
     oneLineConclusion,
     temperatureReason,
+    contextNote,
     hookQuote,
     tags,
   } = result;
@@ -78,7 +80,7 @@ export default function FreeResultLocked({
     const url = `${site}/?from=share`;
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({ title: "카톡 MBTI 스캐너 — 말투로 읽는 속마음", text, url });
+        await navigator.share({ title: "카톡 썸 스캐너 — 말투로 읽는 속마음", text, url });
         setShareNote("공유 창을 열었어요");
         return;
       }
@@ -139,6 +141,24 @@ export default function FreeResultLocked({
             <span className="text-blue-600">예의</span>인지는 — 아래에서 갈려요
           </p>
         </div>
+
+        {/* 현실 맥락 5문항을 실제로 읽었다는 증거 한 줄 */}
+        {contextNote?.trim() && (
+          <div
+            className="mt-2 rounded-xl px-3 py-2"
+            style={{
+              background: "rgba(255,251,235,0.9)",
+              border: "1px solid rgba(232,120,10,0.18)",
+            }}
+          >
+            <p className="text-[10px] font-extrabold text-amber-800 mb-0.5">
+              💬 네가 알려준 현실까지 넣으면
+            </p>
+            <p className="text-[11.5px] font-bold text-gray-800 leading-relaxed">
+              {contextNote.trim()}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* 2. 추정 유형 + 3. 팩폭 한 줄 */}
@@ -402,8 +422,17 @@ export default function FreeResultLocked({
             🔓 잠긴 속마음 4종 열기 · ₩{price.toLocaleString()}
           </button>
           <p className="text-[10px] text-center text-gray-500 mt-1.5">
-            커피 반 잔 값 · 문항 7개만 답하면 결제 화면으로
+            방금 올린 캡처·답변 그대로 — 다시 안 올려도 돼요
           </p>
+          {typeof onAddCapturesThenPay === "function" && (
+            <button
+              type="button"
+              onClick={onAddCapturesThenPay}
+              className="mt-1.5 w-full py-1.5 text-[10.5px] font-bold text-amber-800 underline underline-offset-2 decoration-amber-300"
+            >
+              캡처를 더 넣으면 답장 텀까지 더 정확해져요 (선택)
+            </button>
+          )}
         </div>
       </div>
     </div>
