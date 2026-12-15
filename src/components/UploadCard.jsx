@@ -16,6 +16,8 @@ export default function UploadCard({
   onRemoveImage,
   onTargetNameChange,
   maxImages = 5,
+  /** 대화 캡처 최소 장수 — 넘어가려면 이만큼 필요하다는 안내에 쓴다 */
+  minImages = 1,
   tierHint = "",
   /** 프로필 사진 칸을 보여줄지 (무료 1장 모드에서는 숨김) */
   allowProfile = true,
@@ -151,9 +153,9 @@ export default function UploadCard({
               📎 대화 캡처 선택
             </div>
             <p className="text-[11px] text-gray-400 mt-3 leading-relaxed">
-              상대 말풍선이 3개 이상 보이는 화면이 좋아요
+              상대 말풍선이 보이는 화면을 2장 이상, 이어지게 좋아요
               <br />
-              위·아래로 이어진 대화를 2~3장 올리면 답장 흐름까지 읽어요
+              위·아래로 이어진 대화를 2~8장 올리면 답장 흐름까지 읽어요
             </p>
           </div>
         ) : (
@@ -317,11 +319,19 @@ export default function UploadCard({
             </p>
           </div>
         )}
-        {chatImages.length > 0 && !isMulti && (
+        {chatImages.length > 0 && chatImages.length < Math.max(2, minImages) && (
+          <p className="text-xs text-amber-700 font-bold text-center">
+            📎 {Math.max(2, minImages) - chatImages.length}장 더 올려야 다음으로 넘어갈 수 있어요{" "}
+            <span className="font-medium text-gray-500">
+              (최소 {Math.max(2, minImages)}장)
+            </span>
+          </p>
+        )}
+        {chatImages.length >= Math.max(2, minImages) && !isMulti && (
           <p className="text-xs text-green-700 font-medium text-center">
             ✅ 업로드 완료!{" "}
             <span className="text-gray-500">
-              한 장 더 올리면 답장 텀이랑 흐름까지 읽어요
+              1장 더 올리면 답장 텀·말투 변화까지 읽어요
             </span>
           </p>
         )}

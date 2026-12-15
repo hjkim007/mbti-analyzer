@@ -8,7 +8,7 @@ import {
   CRUSH_ANSWER_IDS,
   CRUSH_STORY_MIN_LEN,
   CRUSH_STORY_MAX_LEN,
-  CRUSH_EXTRA_MAX_LEN,
+  CRUSH_RECENT_ISSUES_MAX_LEN,
 } from "@/constants/crush-scan";
 
 const RELATION_VALUES = new Set(CRUSH_RELATION_TYPES.map((r) => r.value));
@@ -19,6 +19,18 @@ const MBTI_VALUES = new Set(CRUSH_MBTI_TYPES);
 function oneLine(v, max) {
   if (typeof v !== "string") return "";
   return v.replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/** 1~3줄 유지 — 줄마다 공백만 정리하고 줄바꿈은 살린다 */
+function fewLines(v, maxLines, max) {
+  if (typeof v !== "string") return "";
+  return v
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, maxLines)
+    .join("\n")
+    .slice(0, max);
 }
 
 /**
@@ -91,9 +103,12 @@ export function sanitizeCrushStory(raw) {
   return { text: dense.slice(0, CRUSH_STORY_MAX_LEN) };
 }
 
-/** [C-2] 선택 주관식(상대 현재 상황·가장 궁금한 것) */
+/**
+ * [C-2] 선택 주관식 — 둘 사이 큰 이슈·최근 이슈 & 현재 관계 상태.
+ * 여러 줄을 허용한다(예: 최근 다툰 일 / 연락이 줄어든 계기 / 지금 관계 단계).
+ */
 export function sanitizeCrushExtra(raw) {
-  return oneLine(raw, CRUSH_EXTRA_MAX_LEN);
+  return fewLines(raw, 4, CRUSH_RECENT_ISSUES_MAX_LEN);
 }
 
 /** 화면 표시용: 주관식 1~3줄 유지(줄바꿈 보존) */

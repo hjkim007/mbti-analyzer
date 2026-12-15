@@ -14,6 +14,7 @@ import {
   MAX_IMAGES_SENT_PREMIUM,
   ANALYSIS_MODE,
   chatImageCap,
+  MIN_CHAT_IMAGES,
 } from "@/lib/analysis-tier";
 import {
   CRUSH_QUESTIONS,
@@ -52,7 +53,7 @@ export default function useAnalysis() {
   const [activeTab, setActiveTabState] = useState("free");
   const [images, setImages] = useState([]);
   const [targetName, setTargetName] = useState("");
-  /** [C-2] 선택 주관식(상대 상황·궁금한 것) 겸 참고 메모 */
+  /** [C-2] 큰 이슈·최근 이슈 & 현재 관계 상태 (선택·권장) */
   const [memo, setMemo] = useState("");
   /** [A] 배경 & MBTI */
   const [background, setBackground] = useState(DEFAULT_BACKGROUND);
@@ -99,7 +100,7 @@ export default function useAnalysis() {
 
   /** 무료·유료 모두 '배경 + 8문항 + 주관식 + 캡처'가 기본 입력이다 */
   const canAnalyze =
-    chatImageCount >= 1 &&
+    chatImageCount >= MIN_CHAT_IMAGES &&
     chatImageCount <= maxImages &&
     backgroundComplete &&
     allCheckAnswered &&
@@ -291,7 +292,7 @@ export default function useAnalysis() {
         (isPremiumTab ? ANALYSIS_MODE.PREMIUM : ANALYSIS_MODE.FREE);
 
       const imageTier = mode === ANALYSIS_MODE.PREMIUM ? "premium" : "free";
-      /** 무료 3+1장 / 유료 8+1장 — 상한 안에서 대표 장만 인코딩 */
+      /** 무료·유료 모두 대화 8장 + 프로필 1장 — 상한 안에서 대표 장만 인코딩 */
       const sendCap =
         mode === ANALYSIS_MODE.PREMIUM
           ? MAX_IMAGES_SENT_PREMIUM

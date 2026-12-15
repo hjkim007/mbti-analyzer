@@ -3,15 +3,14 @@
  *
  * 카톡 캡처는 세로로 긴(1170×2532 내외) 스크린샷이라
  * - 너무 작게 줄이면 말풍선 글자를 못 읽고(Gemini가 문장을 인용해야 함)
- * - 너무 크게 두면 장수가 늘 때(유료 8+1장) 페이로드가 커진다.
- * 그래서 티어별 상한을 나눈다.
- * - free: 대화 1~3장 + 프로필 1장 → 장당 여유 있게(900px)
- * - premium: 대화 최대 8장 + 프로필 1장 → 장당 820px, 압축 약간 강하게
- * 실측(1170×2532 카톡 캡처 기준): 900px/q62 ≈ 58KB, 820px/q58 ≈ 46KB
- *   → 유료 9장 합계 ≈ 0.42MB(JSON base64 ≈ 0.56MB)로 요청 한도 안에서 안정적.
+ * - 너무 크게 두면 장수가 늘 때(대화 8장 + 프로필 1장) 페이로드가 커진다.
+ * 그래서 두 티어가 같은 **9장 기준** 프리셋을 쓴다(무료도 8+1장).
+ * - free·premium 공통: 대화 최대 8장 + 프로필 1장 → 장당 820px, q0.58
+ * 실측(1170×2532 카톡 캡처 기준): 820px/q58 ≈ 46KB
+ *   → 9장 합계 ≈ 0.42MB(JSON base64 ≈ 0.56MB)로 요청 한도 안에서 안정적.
  */
 const PRESETS = {
-  free: { maxSize: 900, quality: 0.62 },
+  free: { maxSize: 820, quality: 0.58 },
   premium: { maxSize: 820, quality: 0.58 },
 };
 
@@ -97,7 +96,7 @@ export function fileToBase64(file, totalImages = 1, onProgress, options = {}) {
 
 /**
  * 여러 장을 한 번에 인코딩하고, 합계가 soft limit을 넘으면 더 강하게 재압축한다.
- * (유료 8+1장에서도 API 요청이 터지지 않게 하는 안전장치)
+ * (대화 8장 + 프로필 1장에서도 API 요청이 터지지 않게 하는 안전장치)
  * @param {Array<{file: File, role?: string}>} items
  * @param {{ tier?: 'free'|'premium' }} options
  * @returns {Promise<Array<{base64Data: string, mimeType: string, role: 'chat'|'profile'}>>}

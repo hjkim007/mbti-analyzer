@@ -1,6 +1,6 @@
 "use client";
 
-import { FREE_LIMIT } from "@/lib/analysis-tier";
+import { FREE_LIMIT, MIN_CHAT_IMAGES } from "@/lib/analysis-tier";
 import { CRUSH_QUESTIONS } from "@/constants/crush-scan";
 
 const PRICE = 1900;
@@ -31,7 +31,7 @@ export default function AnalyzeButton({
   const buttonLabel = (() => {
     if (isLoading) return "확인 중...";
     if (isDeepTab) {
-      if (imageCount < 1) return "캡처를 1장 이상 올려주세요";
+      if (imageCount < MIN_CHAT_IMAGES) return `캡처를 ${MIN_CHAT_IMAGES}장 이상 올려주세요`;
       return "결제하고 정밀 리포트 받기";
     }
     if (freeNeedsPay) return "결제하고 정밀 리포트 받기";

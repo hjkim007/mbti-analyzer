@@ -15,6 +15,7 @@ import {
   ANALYSIS_MODE,
   normalizeAnalysisMode,
   chatImageCap,
+  MIN_CHAT_IMAGES,
 } from "@/lib/analysis-tier";
 import { softenOverallConfidenceForDisplay } from "@/lib/result-confidence";
 import { normalizeCrushCore } from "@/lib/some-signals";
@@ -267,27 +268,28 @@ export default function HomeContent() {
 
   const normalizedResult = normalizeResult(analysis.result);
 
-  /** 캡처(대화) 장수 상한 — 무료 3장 / 유료 8장, 프로필은 별도 1장 */
+  /** 캡처(대화) 장수 — 무료·유료 모두 2~8장, 프로필은 별도 1장 */
   const chatCap = chatImageCap(
     analysis.isDeepTab ? ANALYSIS_MODE.PREMIUM : ANALYSIS_MODE.FREE,
   );
   const tierImagesOk =
-    analysis.chatImageCount >= 1 && analysis.chatImageCount <= chatCap;
+    analysis.chatImageCount >= MIN_CHAT_IMAGES &&
+    analysis.chatImageCount <= chatCap;
 
   const analyzeFormHint =
     (analysis.stage === "main" || analysis.stage === "payment") &&
     !analysis.isAnalysisBusy &&
     !analysis.canAnalyze
       ? !tierImagesOk
-        ? analysis.chatImageCount < 1
-          ? `카톡 대화 캡처를 1장 이상 올려주세요`
+        ? analysis.chatImageCount < MIN_CHAT_IMAGES
+          ? `카톡 대화 캡처를 ${MIN_CHAT_IMAGES}장 이상 올려주세요`
           : `대화 캡처는 최대 ${chatCap}장까지예요`
         : !analysis.backgroundComplete
           ? "만난 경로·기간·친밀도·내 MBTI를 골라주세요"
           : !analysis.allCheckAnswered
             ? "행동 8문항에 모두 답해주세요"
             : !analysis.storyComplete
-              ? "제일 헷갈리는 그 상황을 5자 이상 적어주세요"
+              ? "설렜거나 헷갈렸던 순간을 5자 이상 적어주세요"
               : null
       : null;
 
@@ -365,7 +367,6 @@ export default function HomeContent() {
           analysis.flowPhase === "pickTier" && (
             <TierPickScreen
               onPickFree={() => analysis.enterInputFlow("free")}
-              onPickPremium={() => analysis.enterInputFlow("premium")}
               freeRemaining={freeRemaining}
             />
           )}

@@ -1,19 +1,15 @@
 "use client";
 
 import { FREE_LIMIT } from "@/lib/analysis-tier";
-import { PRODUCT_INFO } from "@/lib/business-info";
 
 /**
- * 첫 화면 — 3초 안에 "무엇을, 무엇으로, 얼마 만에" 알아야 한다.
- * ① 후킹 헤드라인 ② 실제 카톡 모양 예시 + 결과 미리보기(호감 온도) ③ 무료 시작 버튼 ④ 유료 업그레이드
+ * 첫 화면 — 무료 테스트 **단일 진입**.
+ * 사용자 피드백: 가격·유료 암시 문구는 첫 화면에서 모두 빼고, 누구나 부담 없이
+ * "카톡 캡처 올리고 무료로 내 썸 온도 보기"로 바로 들어오게 한다.
+ * ① 후킹 헤드라인 ② 실제 카톡 모양 예시 + 결과 미리보기(호감 온도) ③ 무료 시작 버튼 ④ 방법 3단계
  */
-export default function TierPickScreen({
-  onPickFree,
-  onPickPremium,
-  freeRemaining,
-}) {
+export default function TierPickScreen({ onPickFree, freeRemaining }) {
   const remaining = freeRemaining != null ? freeRemaining : FREE_LIMIT;
-  const price = PRODUCT_INFO.price;
 
   return (
     <div className="relative z-10 pt-4 pb-8 px-1 mbti-warm-fade-in">
@@ -27,7 +23,7 @@ export default function TierPickScreen({
               color: "var(--mbti-warm-accent)",
             }}
           >
-            💬 카톡 캡처 1장부터 시작
+            💬 카톡 캡처 2장부터 시작
           </span>
         </div>
         <h1
@@ -105,11 +101,11 @@ export default function TierPickScreen({
         </div>
       </div>
 
-      {/* ③ 무료 시작 */}
+      {/* ③ 무료 테스트 단일 CTA */}
       <button
         type="button"
         onClick={onPickFree}
-        className="w-full text-left rounded-[1.15rem] p-4 mb-2.5 transition-all duration-200 active:scale-[0.99]"
+        className="w-full text-left rounded-[1.15rem] p-4 transition-all duration-200 active:scale-[0.99]"
         style={{
           background: "linear-gradient(135deg,#FEE500,#FFD000)",
           boxShadow: "0 10px 26px rgba(254,229,0,0.45)",
@@ -125,49 +121,24 @@ export default function TierPickScreen({
           <span className="ml-auto text-[15px] font-black text-gray-900">→</span>
         </div>
         <p className="mt-0.5 text-[11.5px] font-semibold text-gray-800/80">
-          캡처 1~3장 + 8문항(30초) · 온도까지 무료 (남은 {remaining}회)
-        </p>
-      </button>
-
-      {/* ④ 유료 업그레이드 */}
-      <button
-        type="button"
-        onClick={onPickPremium}
-        className="w-full text-left mbti-warm-card p-3.5 transition-all duration-200 active:scale-[0.99]"
-      >
-        <div className="flex items-center gap-2">
-          <span className="text-lg" aria-hidden>
-            ✨
-          </span>
-          <p className="text-[13.5px] font-extrabold" style={{ color: "var(--mbti-warm-text)" }}>
-            정밀 리포트 <span className="text-[11px] font-bold text-gray-500">대화 최대 8장</span>
-          </p>
-          <span
-            className="ml-auto text-[12.5px] font-black px-2 py-0.5 rounded-full"
-            style={{ background: "rgba(232,120,10,0.10)", color: "var(--mbti-warm-accent)" }}
-          >
-            ₩{price.toLocaleString()}
-          </span>
-        </div>
-        <p
-          className="mt-0.5 text-[11px] leading-relaxed"
-          style={{ color: "var(--mbti-warm-text-muted)" }}
-        >
-          어장 vs 호감 판정 · 속마음 3줄 · 먹히는 멘트 3선 · 타이밍
+          카톡 캡처 2~8장 + 버튼 몇 번 · 1분이면 끝
+          {remaining != null ? ` (오늘 ${remaining}회 가능)` : ""}
         </p>
       </button>
 
       {/* 방법 3단계 — 빈 공간 채우기 + 근거 있는 서비스라는 신뢰 */}
-      <div className="mt-4 rounded-2xl px-3.5 py-3 break-keep"
-        style={{ background: "rgba(255,255,255,0.66)", border: "1px solid rgba(200,180,150,0.28)" }}>
+      <div
+        className="mt-4 rounded-2xl px-3.5 py-3 break-keep"
+        style={{ background: "rgba(255,255,255,0.66)", border: "1px solid rgba(200,180,150,0.28)" }}
+      >
         <p className="text-[11px] font-extrabold mb-2" style={{ color: "var(--mbti-warm-text)" }}>
           이렇게 읽어요
         </p>
         <ol className="space-y-1.5">
           {[
-            ["1", "배경·MBTI + 카톡 캡처", "만난 경로·친밀도·말풍선 그대로"],
-            ["2", "행동 8문항 + 그 순간 한 줄", "현실 행동·모순 신호·헷갈린 장면"],
-            ["3", "호감 온도 → 판정", "무료는 온도까지, 판정은 정밀 리포트"],
+            ["1", "카톡 캡처 + 프로필", "대화 2~8장 · 말풍선 그대로"],
+            ["2", "배경·MBTI + 행동 8문항", "만난 경로·친밀도·현실 행동"],
+            ["3", "그 순간 + 최근 이슈", "헷갈린 장면·요즘 관계 → 호감 온도"],
           ].map(([n, t, d]) => (
             <li key={n} className="flex items-start gap-2">
               <span
@@ -185,9 +156,9 @@ export default function TierPickScreen({
         </ol>
       </div>
 
-      {/* 신뢰 라인 */}
+      {/* 신뢰 라인 — 가격·유료 암시 없이 */}
       <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
-        {["🔒 캡처 원본 저장 안 함", "💸 결제 전 결과 미리 보기", "🎈 재미로 보는 추정"].map(
+        {["🔒 캡처 원본 저장 안 함", "⏱️ 1분이면 끝", "🎈 재미로 보는 추정"].map(
           (t) => (
             <span
               key={t}

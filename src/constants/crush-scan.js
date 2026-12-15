@@ -164,14 +164,28 @@ export const CRUSH_QUESTION_MAP = Object.fromEntries(
 
 export const CRUSH_ANSWER_IDS = CRUSH_QUESTIONS.map((q) => q.id);
 
-/** [C-1] 필수 주관식 */
-export const CRUSH_STORY_LABEL =
-  "얘가 날 좋아하나? 싶었던 순간이나 제일 헷갈리는 상황";
+/** [C-1] 필수 주관식 — 결정적 순간 */
+export const CRUSH_STORY_LABEL = "설렜거나 헷갈렸던 결정적 순간";
+export const CRUSH_STORY_HINT =
+  "얘가 날 좋아하나? 싶었던 장면, 또는 제일 헷갈리는 상황을 1~3줄로";
 
 export const CRUSH_STORY_MIN_LEN = 5;
 export const CRUSH_STORY_MAX_LEN = 300;
-/** [C-2] 선택 주관식 */
-export const CRUSH_EXTRA_MAX_LEN = 200;
+
+/** [C-2] 큰 이슈·최근 이슈 & 현재 관계 상태 (선택·권장) */
+export const CRUSH_RECENT_ISSUES_LABEL = "큰 이슈·최근 이슈 & 현재 관계 상태";
+export const CRUSH_RECENT_ISSUES_HINT =
+  "최근 다툰 일, 연락이 갑자기 줄어든 계기, 고백·선 긋기 이후 어색해진 상태처럼 지금 둘 사이를 흔든 일";
+export const CRUSH_RECENT_ISSUE_EXAMPLES = [
+  "최근에 다퉜고 그 뒤로 어색해요",
+  "연락이 갑자기 반으로 줄었어요",
+  "고백했는데 대답을 미루고 있어요",
+  "선을 긋는 말을 들었어요",
+  "그냥 썸인지 어장인지 모르겠어요",
+];
+export const CRUSH_RECENT_ISSUES_MAX_LEN = 300;
+/** 하위 호환 — [C-2] 길이 상한 */
+export const CRUSH_EXTRA_MAX_LEN = CRUSH_RECENT_ISSUES_MAX_LEN;
 
 export const CRUSH_RELATION_LABEL_MAP = Object.fromEntries(
   CRUSH_RELATION_TYPES.map((r) => [r.value, r.label]),

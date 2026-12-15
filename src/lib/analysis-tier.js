@@ -5,30 +5,39 @@
  * 비용: Free는 Gemini를 **짧은 출력 전용 스키마**로만 호출(풀 리포트 미생성).
  * Premium은 별도 풍부 스키마로 호출한다.
  *
- * 이미지 정책(설계서 v2 [D]):
- * - 무료: 대화 캡처 1~3장 (+ 프로필 1장 선택) = 최대 4장
- * - 유료: 대화 캡처 최대 8장 (+ 프로필 1장 선택) = 최대 9장
+ * 이미지 정책(2026-12-15 사용자 확정):
+ * - 무료·유료 **공통** 대화 캡처 최소 2장 · 최대 8장 (+ 프로필 1장 선택)
+ * - 무료도 2~8장으로 기본 분석을 받고, 잠긴 심층 4종에서 결제한다.
  */
 
 /** 디바이스당 무료 분석 횟수 */
 export const FREE_LIMIT = 3;
 
-/** 대화 캡처 상한 (무료 / 유료) */
-export const MAX_IMAGES_FREE = 3;
-export const MAX_IMAGES_PREMIUM = 8;
+/** 대화 캡처 하한·상한 — 무료·유료 동일 */
+export const MIN_CHAT_IMAGES = 2;
+export const MAX_CHAT_IMAGES = 8;
+
+/** 티어 호환 상수(이제 둘 다 8장) */
+export const MAX_IMAGES_FREE = MAX_CHAT_IMAGES;
+export const MAX_IMAGES_PREMIUM = MAX_CHAT_IMAGES;
 
 /** 상대 프로필 사진은 무료·유료 모두 1장까지 */
 export const MAX_PROFILE_IMAGES = 1;
 
-/** 실제 Gemini로 전송하는 상한(대화 캡처 + 프로필) */
-export const MAX_IMAGES_SENT_FREE = MAX_IMAGES_FREE + MAX_PROFILE_IMAGES; // 4
-export const MAX_IMAGES_SENT_PREMIUM = MAX_IMAGES_PREMIUM + MAX_PROFILE_IMAGES; // 9
+/** 실제 Gemini로 전송하는 상한(대화 캡처 + 프로필) = 9장(공통) */
+export const MAX_IMAGES_SENT_FREE = MAX_CHAT_IMAGES + MAX_PROFILE_IMAGES; // 9
+export const MAX_IMAGES_SENT_PREMIUM = MAX_CHAT_IMAGES + MAX_PROFILE_IMAGES; // 9
 
-/** 티어별 대화 캡처 상한 */
+/** 티어별 대화 캡처 상한 — 무료·유료 모두 8장 */
 export function chatImageCap(mode) {
-  return normalizeAnalysisMode(mode) === ANALYSIS_MODE.PREMIUM
-    ? MAX_IMAGES_PREMIUM
-    : MAX_IMAGES_FREE;
+  void mode;
+  return MAX_CHAT_IMAGES;
+}
+
+/** 대화 캡처 최소 장수 — 무료·유료 모두 2장 */
+export function chatImageMin(mode) {
+  void mode;
+  return MIN_CHAT_IMAGES;
 }
 
 /** 티어별 전체(대화+프로필) 상한 */
@@ -60,16 +69,17 @@ export function validateAnalysisRequest({ mode, images }) {
   const list = Array.isArray(images) ? images : [];
   const m = normalizeAnalysisMode(mode);
   const chatCap = chatImageCap(m);
+  const chatMin = chatImageMin(m);
 
   const chat = list.filter((i) => i?.role !== "profile");
   const profile = list.filter((i) => i?.role === "profile");
 
-  if (chat.length < 1) {
+  if (chat.length < chatMin) {
     return {
       ok: false,
       status: 400,
       error: "INVALID_INPUT",
-      message: "카톡 대화 캡처가 1장 이상 필요해요",
+      message: `카톡 대화 캡처가 최소 ${chatMin}장 필요해요 (대화를 이어서 1장 더 올려주세요)`,
     };
   }
   if (chat.length > chatCap) {
@@ -77,10 +87,7 @@ export function validateAnalysisRequest({ mode, images }) {
       ok: false,
       status: 400,
       error: "INVALID_INPUT",
-      message:
-        m === ANALYSIS_MODE.PREMIUM
-          ? `대화 캡처는 최대 ${chatCap}장까지예요`
-          : `무료는 대화 캡처 ${MAX_IMAGES_FREE}장까지예요 (더 보려면 정밀 리포트)`,
+      message: `대화 캡처는 최대 ${chatCap}장까지예요`,
     };
   }
   if (profile.length > MAX_PROFILE_IMAGES) {

@@ -128,3 +128,43 @@ npm run dev -- -p 3123
 ### 6-6. 2026-12-15 v2 검증 산출물
 - `downloads/crush-v2/14_* ~ 27_*` — 입력 4단계 · 무료 페이월 · 결제 모달 · 9장 업로드 · 유료 결과(해부/멘트/금지/타이밍)
 - 규칙·클램핑·잠금·이미지 상한 단위 검증 33건 통과(`/api/analyze` 목킹 + node 테스트)
+
+## 7. 2026-12-15 프리뷰 피드백 반영 (v2.1)
+
+사용자가 프리뷰를 직접 써보고 준 피드백 + 추가 확정 조건을 반영했다.
+
+### 7-1. 첫 화면 = 무료 테스트 단일 진입 (`TierPickScreen.jsx`)
+- `정밀 리포트 · ₩1,900` 카드, `유료`·`₩1,900`·`결제 전 결과 미리 보기`·`무료는 온도까지` 등 **가격/유료 암시 문구 전부 제거**.
+- `무료로 내 썸 온도 보기` CTA **하나**만 남김 → 누구나 부담 없이 무료로 진입.
+- 유료 진입은 무료 결과의 잠금 4종 CTA(결제 모달) 하나로만 남는다.
+- `HomeContent`는 `TierPickScreen`에 `onPickPremium`을 더 이상 넘기지 않는다.
+
+### 7-2. 입력 순서 — 카톡 캡처가 Step 1 (`CrushInputWizard.jsx`)
+`[1] 카톡 캡처(+프로필) → [2] 배경·MBTI → [3] 행동 8문항 → [4] 그 순간 + 최근 이슈·현재 관계`
+- `STEPS` 배열·블록 인디케이터·진행바·`stepDone`/`goNext` 검증을 새 순서에 1:1로 맞춤.
+- 분석 시작 버튼(`AnalyzeButton`)과 입력 요약은 **마지막 Step 4**로 이동.
+
+### 7-3. 주관식 2칸 — 결정적 순간 + 큰 이슈·최근 이슈/현재 관계
+| 칸 | 필드 | 필수 | 정의 |
+|---|---|---|---|
+| C-1 | `story` | 필수(5자↑) | 설렜거나 헷갈렸던 결정적 순간 |
+| C-2 | `memo`(=`extra`) | 권장(선택) | 큰 이슈·최근 이슈 & 현재 관계 상태 (최근 다툼·연락 급감 계기·고백/선 긋기 이후 등) |
+- C-2는 예시 칩 5개(`CRUSH_RECENT_ISSUE_EXAMPLES`)를 누르면 칸에 문장이 들어간다. 최대 300자·최대 4줄 유지(`sanitizeCrushExtra`).
+- 프롬프트 반영: `gemini.js` `[C]` 블록이 C-1/C-2로 분리되고, 유료 `situationDeepDive.anatomy`·`copyPasteReplies`, 무료 `situationTease.line`에 **C-2가 있으면 반드시 반영**하도록 지시. `crush-rulebook.js`의 `[C]` 블록 라벨도 갱신.
+
+### 7-4. 캡처 장수 정책 — 무료·유료 공통 2~8장 (+프로필 1)
+- `analysis-tier.js`: `MIN_CHAT_IMAGES = 2`, `MAX_CHAT_IMAGES = 8`, `MAX_IMAGES_SENT_* = 9`. `validateAnalysisRequest`는 두 티어 모두 2장 미만·8장 초과·프로필 2장을 거부.
+- `useAnalysis.js` `canAnalyze`/`HomeContent` 안내 문구/`AnalyzeButton` 라벨/`UploadCard`(minImages)/`CrushInputWizard` `captureReady` 모두 2장 기준.
+- `image-utils.js`: 무료도 9장을 보내므로 **두 티어 공통 820px/q0.58** 프리셋.
+- 무료도 2~8장으로 기본 분석을 받고, 잠긴 심층 4종에서 결제한다.
+- Step 1 안내 문구(고정): **"카톡 대화창 4~8장을 올려주세요 (최소 2장 이상)"**
+
+### 7-5. 검증 (2026-12-15)
+- `npm run build` 통과.
+- 단위 테스트 45건 통과(`이미지 정책`·`[C-2] sanitize` 포함) + 프롬프트 테스트 16건 통과(fetch 스텁으로 [C-1]/[C-2] 주입 확인).
+- Playwright 390×844 @2x: `downloads/crush-v3/01~07_*`
+  - `01_landing_mobile_390(_full)` — 가격/유료 문구 0건(자동 검사: `1,900`·`₩`·`유료`·`정밀 리포트`·`결제` 없음)
+  - `02/02b/03_input_step1_*` — 캡처 1장일 때 `다음 →` 비활성, 2장 이상에서 활성
+  - `04_input_step2_background`, `05_input_step3_behavior`
+  - `06_input_step4_story_issues(_empty/_full)` — 두 칸 + 예시 칩
+  - `07_free_result_top` — 무료 페이월(온도 → 잠금 4종)

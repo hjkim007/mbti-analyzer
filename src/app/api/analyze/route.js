@@ -166,7 +166,7 @@ export async function POST(request) {
       evaluation,
     };
 
-    /** 대화 최대 8장 + 프로필 1장(유료) / 3장 + 1장(무료) — 대표 장만 전송 */
+    /** 무료·유료 공통 대화 2~8장 + 프로필 1장 — 상한 안에서 대표 장만 전송 */
     const sendCap =
       mode === ANALYSIS_MODE.PREMIUM
         ? MAX_IMAGES_SENT_PREMIUM
