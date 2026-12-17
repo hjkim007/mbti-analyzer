@@ -2,7 +2,7 @@
 
 /**
  * 첫 화면 — 심플 카카오 스타일 (순백 배경 + 카카오 옐로 + 차콜).
- * ① 헤드라인 2줄(둘째 줄 '지금 그 사람 마음'에 옐로 형광펜) + 짧은 부제 2줄
+ * ① 공감 훅 2줄(사용자 마음 대변) + 헤드라인 2줄(둘째 줄 '카톡 대화로 알아보자!'에 옐로 형광펜) + 짧은 부제 2줄
  * ② 카톡방 카드 1개(#BACEE0) — 상대/나 말풍선 3개 + 흰색 결과 바(호감 온도 68°C + 얇은 게이지)
  * ③ 카드와 32px 간격의 옐로 CTA 1개 + 회색 안내 1줄
  * 중간이 텅 비지 않도록 카드와 여백을 잡고, 모바일 뷰포트 안에서 블록 전체를 세로 중앙 정렬한다.
@@ -167,13 +167,29 @@ function MagnifierHeart() {
 export default function TierPickScreen({ onPickFree }) {
   return (
     <div className="tier-cute relative z-10 flex min-h-[calc(100dvh-4rem)] flex-col justify-center pt-1 pb-2 mbti-warm-fade-in">
-      {/* ① 헤드라인 */}
-      <div className="mb-9">
+      {/* ① 공감 훅 + 헤드라인 */}
+      <div className="mb-8">
+        {/* 사용자 마음을 그대로 대변하는 한마디 (작고 톡톡 튀게) */}
+        <div className="mb-3">
+          <p
+            className="text-[0.95rem] font-extrabold leading-[1.45] tracking-[-0.02em] break-keep"
+            style={{ color: "#5c5c5c" }}
+          >
+            도대체 얘 마음은 뭐지?
+          </p>
+          <p
+            className="mt-0.5 text-[0.84rem] font-semibold leading-[1.45] tracking-[-0.02em] break-keep"
+            style={{ color: "#a6a6a6" }}
+          >
+            나를 좋아하는 건가, 아니면 원래 저런 성격인가?
+          </p>
+        </div>
+
         <h1
-          className="text-[2.1rem] font-extrabold leading-[1.36] tracking-[-0.02em] break-keep"
+          className="text-[2.1rem] font-extrabold leading-[1.34] tracking-[-0.02em] break-keep"
           style={{ color: "#191919" }}
         >
-          <span className="block">카톡 대화 몇 장으로</span>
+          <span className="block">혼자 망상하지 말고</span>
           <span className="block">
             <span
               className="inline"
@@ -185,13 +201,12 @@ export default function TierPickScreen({ onPickFree }) {
                 margin: "0 -4px",
               }}
             >
-              지금 그 사람 마음
-            </span>{" "}
-            읽기
+              카톡 대화로 알아보자!
+            </span>
           </span>
         </h1>
         <p
-          className="mt-3.5 text-[0.98rem] font-medium leading-[1.62] tracking-[-0.02em] break-keep"
+          className="mt-3 text-[0.95rem] font-medium leading-[1.6] tracking-[-0.02em] break-keep"
           style={{ color: "#8b8b8b" }}
         >
           캡처와 간단한 설문만으로
