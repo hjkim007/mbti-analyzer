@@ -107,16 +107,9 @@ export default function FreeResultLocked({
     temperatureCap,
     hookQuote,
     tags,
-    signalMetrics,
     candidateTypes,
   } = result;
 
-  const openEvidences = Array.isArray(signalMetrics?.openness)
-    ? signalMetrics.openness.filter((x) => typeof x === "string" && x.trim()).slice(0, 2)
-    : [];
-  const avoidEvidences = Array.isArray(signalMetrics?.avoidance)
-    ? signalMetrics.avoidance.filter((x) => typeof x === "string" && x.trim()).slice(0, 2)
-    : [];
   const topTypeReason =
     Array.isArray(candidateTypes) && candidateTypes[0]?.reason
       ? String(candidateTypes[0].reason).trim()
@@ -295,43 +288,6 @@ export default function FreeResultLocked({
                 <p className="text-[12.5px] font-extrabold text-gray-800 truncate">
                   {c.value}
                 </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 4-2. 캡처에서 딱 걸린 말투 근거 (실제 대사 인용) */}
-      {(openEvidences.length > 0 || avoidEvidences.length > 0) && (
-        <div
-          className="anim-slide-up rounded-[1.3rem] p-4 mb-3"
-          style={{
-            background: "rgba(255,255,255,0.88)",
-            border: "1px solid rgba(200,180,150,0.35)",
-          }}
-        >
-          <p className="text-[11px] font-extrabold text-gray-700 mb-2">
-            🔍 캡처에서 딱 걸린 말투 근거
-          </p>
-          <div className="space-y-2">
-            {openEvidences.map((item, idx) => (
-              <div
-                key={`open-${idx}`}
-                className="rounded-xl px-3 py-2 text-[12px] leading-relaxed text-emerald-950"
-                style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)" }}
-              >
-                <span className="font-extrabold text-emerald-700 mr-1.5">💚 열린 신호</span>
-                {item}
-              </div>
-            ))}
-            {avoidEvidences.map((item, idx) => (
-              <div
-                key={`avoid-${idx}`}
-                className="rounded-xl px-3 py-2 text-[12px] leading-relaxed text-rose-950"
-                style={{ background: "rgba(244,63,94,0.07)", border: "1px solid rgba(244,63,94,0.18)" }}
-              >
-                <span className="font-extrabold text-rose-700 mr-1.5">🧊 거리·방어 신호</span>
-                {item}
               </div>
             ))}
           </div>
