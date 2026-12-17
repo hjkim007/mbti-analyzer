@@ -168,9 +168,9 @@ export default function TierPickScreen({ onPickFree }) {
   return (
     <div className="tier-cute relative z-10 flex min-h-[calc(100dvh-4rem)] flex-col justify-center pt-1 pb-2 mbti-warm-fade-in">
       {/* ① 공감 훅 + 헤드라인 */}
-      <div className="mb-8">
+      <div className="mb-7">
         {/* 사용자 마음을 그대로 대변하는 한마디 (작고 톡톡 튀게) */}
-        <div className="mb-3">
+        <div className="mb-2.5">
           <p
             className="text-[0.95rem] font-extrabold leading-[1.45] tracking-[-0.02em] break-keep"
             style={{ color: "#5c5c5c" }}
@@ -206,7 +206,7 @@ export default function TierPickScreen({ onPickFree }) {
           </span>
         </h1>
         <p
-          className="mt-3 text-[0.95rem] font-medium leading-[1.6] tracking-[-0.02em] break-keep"
+          className="mt-2.5 text-[0.95rem] font-medium leading-[1.6] tracking-[-0.02em] break-keep"
           style={{ color: "#8b8b8b" }}
         >
           캡처와 간단한 설문만으로
@@ -288,7 +288,7 @@ export default function TierPickScreen({ onPickFree }) {
       <button
         type="button"
         onClick={onPickFree}
-        className="mt-8 flex w-full items-center justify-center gap-2 rounded-full py-[17px] text-[1.1rem] font-extrabold tracking-[-0.03em] text-[#191919] transition-transform duration-150 active:scale-[0.985]"
+        className="mt-7 flex w-full items-center justify-center gap-2 rounded-full py-[17px] text-[1.1rem] font-extrabold tracking-[-0.03em] text-[#191919] transition-transform duration-150 active:scale-[0.985]"
         style={{
           background: "#FEE500",
           boxShadow: "0 6px 14px rgba(254,229,0,0.30)",
@@ -300,7 +300,7 @@ export default function TierPickScreen({ onPickFree }) {
       </button>
 
       <p
-        className="mt-4 text-center text-[11.5px] font-medium tracking-[-0.02em]"
+        className="mt-3 text-center text-[11.5px] font-medium tracking-[-0.02em]"
         style={{ color: "#a3a3a3" }}
       >
         캡처 원본은 분석 후 바로 폐기돼요
