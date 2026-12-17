@@ -1,19 +1,40 @@
 "use client";
 
+/** 노란 말풍선 로고 (이모지 대신 SVG — 기기마다 모양이 달라지지 않게) */
+function LogoMark() {
+  return (
+    <span
+      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+      style={{ background: "#FEE500" }}
+      aria-hidden
+    >
+      <svg width="22" height="22" viewBox="0 0 48 48" focusable="false">
+        <path
+          d="M24 8C14 8 7 14.2 7 21.8c0 4.6 2.7 8.6 7 11L12.8 39l7-4.2c1.3.3 2.7.4 4.2.4 10 0 17-6.2 17-13.4S34 8 24 8z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    </span>
+  );
+}
+
 /**
+ * v2: 무료 횟수 배지는 첫 화면에서 뺐다(차분한 첫인상). props는 하위 호환으로 남겨 둔다.
  * @param {{ freeRemaining?: number | null, onGoHome?: () => void, showFreeBadge?: boolean }} props
  */
-export default function Header({
-  freeRemaining,
-  onGoHome,
-  showFreeBadge = false,
-}) {
-  const badgeText =
-    freeRemaining != null ? `무료 ${freeRemaining}회` : null;
+export default function Header({ onGoHome }) {
+  const brand = (
+    <>
+      <LogoMark />
+      <span className="font-bold text-[16px] truncate" style={{ color: "var(--mbti-warm-text)" }}>
+        카톡 썸 스캐너
+      </span>
+    </>
+  );
 
   return (
-    <header className="glass-header sticky top-0 z-10">
-      <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-2">
+    <header className="glass-header sticky top-0 z-40">
+      <div className="max-w-lg mx-auto px-5 h-16 flex items-center gap-2">
         {onGoHome ? (
           <button
             type="button"
@@ -21,41 +42,13 @@ export default function Header({
               onGoHome();
               window.scrollTo(0, 0);
             }}
-            className="flex items-center gap-2 min-w-0 rounded-xl px-1 -mx-1 py-0.5 text-left transition-opacity hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-offset-2"
+            className="flex items-center gap-2.5 min-w-0 rounded-xl px-1 -mx-1 py-0.5 text-left transition-opacity hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-offset-2"
             aria-label="처음 화면으로 이동"
           >
-            <span
-              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: "#FEE500" }}
-              aria-hidden
-            >
-              <span className="text-sm">💬</span>
-            </span>
-            <span className="font-bold text-gray-900 text-sm truncate">
-              카톡 썸 스캐너
-            </span>
+            {brand}
           </button>
         ) : (
-          <>
-            <div
-              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: "#FEE500" }}
-            >
-              <span className="text-sm">💬</span>
-            </div>
-            <span className="font-bold text-gray-900 text-sm">
-              카톡 썸 스캐너
-            </span>
-          </>
-        )}
-
-        {showFreeBadge && badgeText && (
-          <span
-            className="ml-auto shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold tracking-[-0.02em]"
-            style={{ background: "#F2F3F5", color: "#8a8f98" }}
-          >
-            {badgeText}
-          </span>
+          <div className="flex items-center gap-2.5">{brand}</div>
         )}
       </div>
     </header>

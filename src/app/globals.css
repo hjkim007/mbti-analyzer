@@ -17,20 +17,97 @@
   --gradient-bg: linear-gradient(135deg, #FFF9C4 0%, #E8EAF6 50%, #F3E5F5 100%);
 
   /* mbti-input-prototype-v5 톤 — 크림·오렌지 */
-  --mbti-warm-bg-top: #fffbf0;
-  --mbti-warm-bg-bottom: #fff7e6;
+  /* v2 디자인 — 차분하고 귀엽게 (크림 배경 · 갈색 글씨 · 노랑 버튼 · 주황 포인트) */
+  --mbti-warm-bg-top: #fffcf5;
+  --mbti-warm-bg-bottom: #fff4de;
   --mbti-warm-accent: #e8780a;
   --mbti-warm-accent-dark: #c2650a;
-  --mbti-warm-accent-light: #f5a623;
-  --mbti-warm-text: #2d1f0e;
-  --mbti-warm-text-body: #5c4a32;
-  --mbti-warm-text-muted: #9a8770;
-  --mbti-warm-card: rgba(255, 255, 255, 0.85);
-  --mbti-warm-border: rgba(200, 180, 150, 0.3);
+  --mbti-warm-accent-light: #f4a06b;
+  --mbti-warm-text: #3a2a1c;
+  --mbti-warm-text-body: #5a4330;
+  --mbti-warm-text-muted: #76593f;
+  --mbti-warm-card: #ffffff;
+  --mbti-warm-border: #f4ead8;
+
+  --v2-yellow: #fee500;
+  --v2-line: #eadbc2;
+  --v2-soft: #fff6e6;
+  --v2-pill-bg: #ffebc7;
+  --v2-pill-text: #b45309;
+  --v2-progress-bg: #f5e6c8;
+  --v2-progress: #f4a06b;
+  --v2-temp: #c2410c;
+}
+
+/* ─── v2 공통 부품 ─── */
+.v2-card {
+  background: #ffffff;
+  border: 1px solid var(--mbti-warm-border);
+  border-radius: 24px;
+}
+
+.v2-card-lg {
+  background: #ffffff;
+  border: 1px solid var(--mbti-warm-border);
+  border-radius: 28px;
+  box-shadow: 0 10px 28px rgba(150, 110, 50, 0.1);
+}
+
+.v2-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--v2-pill-bg);
+  color: var(--v2-pill-text);
+  font-weight: 700;
+}
+
+.v2-btn-primary {
+  border-radius: 999px;
+  background: var(--v2-yellow);
+  color: var(--mbti-warm-text);
+  font-weight: 800;
+  box-shadow: 0 8px 18px rgba(240, 200, 0, 0.3);
+  transition: transform 0.15s ease;
+}
+
+.v2-btn-primary:active { transform: scale(0.985); }
+
+.v2-btn-primary:disabled {
+  background: #f3e6cc;
+  color: #8f7863;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.v2-btn-ghost {
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--v2-line);
+  color: var(--mbti-warm-text-body);
+  font-weight: 700;
+}
+
+.v2-chip {
+  border: 1px solid var(--v2-line);
+  background: #ffffff;
+  color: var(--mbti-warm-text-body);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.v2-chip:active { transform: scale(0.97); }
+
+.v2-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--v2-yellow);
+  color: var(--mbti-warm-text);
+  font-weight: 800;
 }
 
 body {
   font-family: 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+  word-break: keep-all;
   background: var(--gradient-bg);
   background-attachment: fixed;
   min-height: 100vh;
@@ -64,10 +141,10 @@ body {
 }
 
 .glass-header {
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  border-bottom: 1px solid #f4ead8;
 }
 
 /* ─── 애니메이션 ─── */
@@ -140,8 +217,12 @@ textarea:focus, input:focus { outline: none; }
 .mbti-kakao-shell {
   position: relative;
   min-height: 100vh;
-  background: #ffffff;
-  color: #191919;
+  background: linear-gradient(
+    180deg,
+    var(--mbti-warm-bg-top) 0%,
+    var(--mbti-warm-bg-bottom) 100%
+  );
+  color: var(--mbti-warm-text);
 }
 
 /* ─── 첫 화면 전용 둥근 한글 폰트 ───
@@ -195,8 +276,7 @@ textarea:focus, input:focus { outline: none; }
 
 /* 첫 화면(TierPickScreen) + 첫 화면 헤더에만 적용되는 폰트 스코프.
  * .mbti-kakao-shell 은 isPickTierLanding(첫 화면)에서만 붙는다 → 입력·결과·약관 화면 무영향. */
-.tier-cute,
-.mbti-kakao-shell {
+.tier-cute {
   --tier-head-font: "Cafe24 Ssurround", "NanumSquareRound", "Pretendard",
     "Apple SD Gothic Neo", sans-serif;
   --tier-body-font: "NanumSquareRound", "Pretendard", "Apple SD Gothic Neo",
@@ -204,13 +284,11 @@ textarea:focus, input:focus { outline: none; }
   font-family: var(--tier-body-font);
 }
 
-.tier-cute :where(h1),
-.mbti-kakao-shell :where(h1) {
+.tier-cute :where(h1) {
   font-family: var(--tier-head-font);
 }
 
-.tier-cute :where(p, span, button),
-.mbti-kakao-shell :where(p, span, button) {
+.tier-cute :where(p, span, button) {
   font-family: inherit;
 }
 
