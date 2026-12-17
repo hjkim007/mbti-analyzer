@@ -21,7 +21,7 @@ export default function PaymentModal({
 
   const title = "속마음 리포트 결제";
   const desc = fromResult
-    ? "지금 본 캡처·답변 그대로, 판정까지 한 번에 정리해요"
+    ? "지금 본 캡처·답변 그대로, 판정과 처방 3개까지 한 번에"
     : isDeepTab
       ? "대화 최대 8장으로 판정까지 한 번에 정리해요"
       : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. 판정까지 보려면 결제해 주세요`;
@@ -52,7 +52,7 @@ export default function PaymentModal({
             border: "1px solid rgba(254,229,0,0.3)",
           }}
         >
-          <div className="flex justify-between items-center mb-2.5">
+          <div className="flex justify-between items-center mb-1">
             <span className="text-sm font-bold text-gray-700">
               속마음 리포트 1회
             </span>
@@ -60,11 +60,14 @@ export default function PaymentModal({
               ₩{PRICE.toLocaleString()}
             </span>
           </div>
+          <p className="mb-2.5 text-[10.5px] font-bold text-amber-800">
+            정기구독 아님 · 단건 1회 결제 · 커피 반 잔 값
+          </p>
           <ul className="space-y-1.5 mb-2.5">
             {[
               "어장 vs 진심 최종 판정 + 근거 3개",
-              "네가 적은 '그 순간' 정밀 해부 + 속마음 3줄",
-              "내 MBTI 말투 맞춤 카톡 멘트 3선",
+              "상대 진짜 속마음 3줄 (그 순간 해부)",
+              "지금 보내면 먹히는 복붙 답장 3개",
               "지금 하면 안 되는 행동 1가지 + 공략 타이밍",
             ].map((t) => (
               <li key={t} className="flex items-start gap-1.5 text-[11.5px] text-gray-700 leading-snug">
@@ -136,7 +139,7 @@ export default function PaymentModal({
             다음에 할게요
           </button>
           <p className="text-[10.5px] text-center text-gray-400 leading-relaxed">
-            닫으면 지금 본 온도까지만 남아요. 판정은 결제 후 바로 나와요.
+            이번 1회만 결제돼요. 닫으면 지금 본 온도까지만 남아요.
           </p>
         </div>
 
