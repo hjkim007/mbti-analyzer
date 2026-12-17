@@ -1,21 +1,29 @@
 "use client";
 
 import { FREE_LIMIT, MIN_CHAT_IMAGES } from "@/lib/analysis-tier";
+import { CRUSH_QUESTIONS } from "@/constants/crush-scan";
 
 const PRICE = 1900;
 
-/**
- * 분석 시작 버튼 — v2: 하단 고정 바 안에 들어가는 둥근 노란 버튼.
- * 라벨·결제 분기 로직은 기존과 같다(무료 소진 시 결제 안내).
- */
 export default function AnalyzeButton({
   canAnalyze,
   freeCount,
+  isMulti,
+  hasMemo,
   imageCount,
   onAnalyze,
   isLoading,
   isDeepTab,
-  className = "",
+  memoLength = 0,
+  relationshipOk = false,
+  /** 관계 선택 단계가 없는 통합 퍼널에서는 칩을 숨긴다 */
+  showRelationship = true,
+  behaviorOk = false,
+  /** 문항 수 표시용 (무료·유료 모두 행동 8문항) */
+  questionCount = CRUSH_QUESTIONS.length,
+  formIncompleteHint = null,
+  /** 무료 캡처만 모드 — 관계·문항 칩 숨김 */
+  freePhotoOnly = false,
 }) {
   const used = freeCount?.used ?? 0;
   const freeNeedsPay = !isDeepTab && used >= FREE_LIMIT;
@@ -24,27 +32,147 @@ export default function AnalyzeButton({
     if (isLoading) return "확인 중...";
     if (isDeepTab) {
       if (imageCount < MIN_CHAT_IMAGES) return `캡처를 ${MIN_CHAT_IMAGES}장 이상 올려주세요`;
-      return `결제하고 정밀 리포트 받기 · ₩${PRICE.toLocaleString()}`;
+      return "결제하고 정밀 리포트 받기";
     }
-    if (freeNeedsPay) return `결제하고 정밀 리포트 받기 · ₩${PRICE.toLocaleString()}`;
-    return "내 썸 온도 확인하기";
+    if (freeNeedsPay) return "결제하고 정밀 리포트 받기";
+    return "내 썸 온도 확인하기 (무료)";
   })();
 
-  const showHeart = !isDeepTab && !freeNeedsPay && !isLoading;
+  const useWarmCta =
+    freePhotoOnly && canAnalyze && !isLoading && !isDeepTab;
 
   return (
-    <button
-      type="button"
-      onClick={onAnalyze}
-      disabled={!canAnalyze || isLoading}
-      className={`v2-btn-primary h-[58px] text-[16px] flex items-center justify-center gap-1.5 ${className}`}
-    >
-      {showHeart && (
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 21s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.1-8 11-8 11z" fill="#F4A06B" />
-        </svg>
+    <div className="anim-slide-up delay-4">
+      {!freePhotoOnly && (
+        <div className="flex items-center gap-2 mb-3 px-1 flex-wrap">
+          <span
+            className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
+              imageCount > 0
+                ? "bg-green-50 text-green-600"
+                : "bg-white/40 text-gray-400"
+            }`}
+          >
+            {imageCount > 0 ? "✓" : "○"} 캡처{" "}
+            {imageCount > 0 ? `${imageCount}장` : "없음"}
+          </span>
+          {showRelationship && (
+            <span
+              className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
+                relationshipOk
+                  ? "bg-green-50 text-green-600"
+                  : "bg-white/40 text-gray-400"
+              }`}
+            >
+              {relationshipOk ? "✓" : "○"} 관계
+            </span>
+          )}
+          <span
+            className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
+              behaviorOk
+                ? "bg-green-50 text-green-600"
+                : "bg-white/40 text-gray-400"
+            }`}
+          >
+            {behaviorOk ? "✓" : "○"} 문항 {questionCount}
+          </span>
+          {isDeepTab && (
+            <span
+              className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
+                hasMemo
+                  ? "bg-green-50 text-green-600"
+                  : "bg-white/40 text-gray-400"
+              }`}
+            >
+              {hasMemo ? "✓" : "○"} 추가 정보 {hasMemo ? "입력" : "선택"}
+            </span>
+          )}
+          {(isMulti || hasMemo || behaviorOk) && (
+            <span
+              className="text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1"
+              style={{ background: "rgba(254,229,0,0.2)", color: "#856C00" }}
+            >
+              ✨{" "}
+              {isDeepTab
+                ? "프리미엄"
+                : isMulti && behaviorOk
+                  ? "최고 정확도"
+                  : "높은 정확도"}
+            </span>
+          )}
+        </div>
       )}
-      <span>{buttonLabel}</span>
-    </button>
+
+      {freePhotoOnly && (
+        <div className="flex items-center gap-2 mb-3 px-1 flex-wrap">
+          <span
+            className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
+              imageCount > 0
+                ? "bg-orange-50 text-orange-700"
+                : "bg-white/60 text-gray-400"
+            }`}
+          >
+            {imageCount > 0 ? "✓" : "○"} 캡처{" "}
+            {imageCount > 0 ? `${imageCount}장` : "필요"}
+          </span>
+          <span
+            className={`text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1 ${
+              behaviorOk
+                ? "bg-orange-50 text-orange-700"
+                : "bg-white/60 text-gray-400"
+            }`}
+          >
+            {behaviorOk ? "✓" : "○"} 현실 맥락 {questionCount}문항
+          </span>
+        </div>
+      )}
+
+      <button
+        onClick={onAnalyze}
+        disabled={!canAnalyze || isLoading}
+        className="w-full py-5 rounded-2xl font-extrabold text-base transition-all active:scale-95 flex items-center justify-center gap-2"
+        style={{
+          background:
+            canAnalyze && !isLoading
+              ? useWarmCta
+                ? "linear-gradient(135deg, var(--mbti-warm-accent), var(--mbti-warm-accent-dark))"
+                : "linear-gradient(135deg, #FEE500, #FFD000)"
+              : "rgba(243,244,246,0.7)",
+          color:
+            canAnalyze && !isLoading
+              ? useWarmCta
+                ? "#fff"
+                : "#1a1a1a"
+              : "#9CA3AF",
+          boxShadow:
+            canAnalyze && !isLoading
+              ? useWarmCta
+                ? "0 6px 28px rgba(232,120,10,0.25)"
+                : "0 6px 24px rgba(254,229,0,0.5)"
+              : "none",
+          cursor: canAnalyze && !isLoading ? "pointer" : "not-allowed",
+        }}
+      >
+        <span className="text-xl">{isDeepTab || freeNeedsPay ? "💳" : "🔍"}</span>
+        <span>{buttonLabel}</span>
+      </button>
+
+      {canAnalyze && !isLoading && (
+        <p className="text-xs text-center text-gray-400 mt-2">
+          {isDeepTab
+            ? `정밀 리포트 · 결제 ₩${PRICE.toLocaleString()} · 약 10~20초`
+            : freeNeedsPay
+              ? `프리미엄으로 전환 후 결제 ₩${PRICE.toLocaleString()}`
+              : freeCount
+                ? `무료 속마음 추정 ${Math.max(0, FREE_LIMIT - used)}회 남음 · 약 5~15초`
+                : "약 5~15초 내에 결과를 드릴게요"}
+        </p>
+      )}
+
+      {!canAnalyze && !isLoading && formIncompleteHint && (
+        <p className="text-xs text-center text-gray-400 mt-2">
+          {formIncompleteHint}
+        </p>
+      )}
+    </div>
   );
 }
