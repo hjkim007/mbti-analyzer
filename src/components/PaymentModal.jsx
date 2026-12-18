@@ -21,7 +21,7 @@ export default function PaymentModal({
 
   const title = "속마음 리포트 결제";
   const desc = fromResult
-    ? "지금 본 캡처·답변 그대로, 판정과 처방 3개까지 한 번에"
+    ? "지금 본 캡처·답변 그대로, 판정과 4섹션 해답을 한 번에"
     : isDeepTab
       ? "대화 최대 8장으로 판정까지 한 번에 정리해요"
       : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. 판정까지 보려면 결제해 주세요`;
@@ -66,9 +66,10 @@ export default function PaymentModal({
           <ul className="space-y-1.5 mb-2.5">
             {[
               "어장 vs 진심 최종 판정 + 근거 3개",
-              "상대 진짜 속마음 3줄 (그 순간 해부)",
-              "지금 보내면 먹히는 복붙 답장 3개",
-              "지금 하면 안 되는 행동 1가지 + 공략 타이밍",
+              "① 그 모순의 진짜 이유 — 속마음 해부 (캡처 대사 인용)",
+              "② 이 사람 취향 & 지뢰",
+              "③ 실전 행동 가이드 — 포지션 · 연락 템포 · 추천 액션",
+              "④ 절대 밟으면 안 되는 행동 1~2가지",
             ].map((t) => (
               <li key={t} className="flex items-start gap-1.5 text-[11.5px] text-gray-700 leading-snug">
                 <span className="text-amber-600 font-bold shrink-0">✓</span>

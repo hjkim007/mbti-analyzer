@@ -205,6 +205,7 @@ export default function ResultScreen({
   analysisMode = ANALYSIS_MODE.FREE,
   onGoPremium,
   onAddCapturesThenPay,
+  testMode = false,
 }) {
   const [axisExpanded, setAxisExpanded] = useState(() =>
     Object.fromEntries(AXIS_ORDER.map((k) => [k, false])),
@@ -492,8 +493,8 @@ export default function ResultScreen({
         </span>
       </div>
 
-      {/* 유료 핵심: 온도·판정·속마음 3줄·복붙 멘트·절대 금지·타이밍 */}
-      <PremiumValueStack result={result} targetName={targetName} />
+      {/* 유료 핵심: 온도·판정 → 캡처 지표 → 4섹션(모순 해부·취향&지뢰·실전 행동 가이드·절대 금지) */}
+      <PremiumValueStack result={result} targetName={targetName} testMode={testMode} />
 
       {(isMulti || hasMemo) && (
         <div className="text-center mb-4 anim-slide-up">

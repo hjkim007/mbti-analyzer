@@ -4,17 +4,38 @@ import { useState } from "react";
 import TemperatureGauge from "./TemperatureGauge";
 import {
   buildSignalChips,
+  computeReportQuality,
   normalizeSignalMetrics,
   resolveAttractionTemperature,
   verdictTone,
 } from "@/lib/some-signals";
 
+/** 대사 인용 목록 — 캡처에서 그대로 가져온 말을 눈에 띄게 보여준다 */
+function QuoteList({ quotes = [] }) {
+  const list = Array.isArray(quotes) ? quotes.filter(Boolean).slice(0, 4) : [];
+  if (!list.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {list.map((q, i) => (
+        <span
+          key={i}
+          className="text-[11.5px] font-extrabold text-gray-900 rounded-lg px-2 py-1"
+          style={{ background: "rgba(254,229,0,0.35)", border: "1px solid rgba(232,120,10,0.25)" }}
+        >
+          “{q}”
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * 유료 리포트 상단 — '돈 낸 이유'가 바로 보이는 블록.
- * ① 호감 온도 + 어장/호감 판정 ② 캡처 지표 ③ 진짜 속마음 3줄 ④ 복붙 멘트 3선
- * ⑤ 절대 하면 안 되는 1가지 ⑥ 공략 타이밍
+ * 순서: ① 온도 + 판정 ② 캡처 지표(+여지/회피)
+ *       ③ 유료 4섹션 — ① 그 모순의 진짜 이유 / ② 취향 & 지뢰 / ③ 실전 행동 가이드(메인) / ④ 절대 밟으면 안 되는 행동 1~2
+ * 구버전 결과(trueFeelings·copyPasteReplies·timingPlan 등만 있는 경우)는 옛 레이아웃으로 폴백한다.
  */
-export default function PremiumValueStack({ result, targetName }) {
+export default function PremiumValueStack({ result, targetName, testMode = false }) {
   const [copied, setCopied] = useState(-1);
   if (!result) return null;
 
@@ -23,12 +44,35 @@ export default function PremiumValueStack({ result, targetName }) {
   const metrics = normalizeSignalMetrics(result.signalMetrics);
   const verdict = result.verdict;
   const tone = verdictTone(verdict?.label);
+
+  const contradiction = result.contradictionReveal;
+  const taste = result.tasteAndLandmines;
+  const actionGuide = result.actionGuide;
+  const neverDoList = Array.isArray(result.neverDoList)
+    ? result.neverDoList
+    : result.neverDo
+      ? [result.neverDo]
+      : [];
+
+  /** 신규 4섹션 중 하나라도 있으면 새 레이아웃 */
+  const hasNewCore = Boolean(contradiction || taste || actionGuide);
+
+  /** ---- 구버전 결과 호환용 필드 ---- */
   const trueFeelings = Array.isArray(result.trueFeelings) ? result.trueFeelings : [];
   const replies = Array.isArray(result.copyPasteReplies) ? result.copyPasteReplies : [];
   const deepDive = result.situationDeepDive;
-  const neverDo = result.neverDo;
+  const legacyNeverDo = result.neverDo;
   const timing = result.timingPlan;
+  const showLegacyFallback =
+    !hasNewCore &&
+    (trueFeelings.length > 0 ||
+      deepDive ||
+      replies.length > 0 ||
+      legacyNeverDo ||
+      timing);
+
   const who = targetName?.trim() || "이 사람";
+  const quality = testMode ? computeReportQuality(result) : null;
 
   const copyText = async (text, idx) => {
     try {
@@ -42,6 +86,27 @@ export default function PremiumValueStack({ result, targetName }) {
 
   return (
     <div className="space-y-3 mb-5 break-keep">
+      {/* 🧪 프리뷰 테스트 모드 — Eval 채점용 미니 바 */}
+      {testMode && quality && (
+        <div
+          className="rounded-xl px-3 py-2 text-[11px] font-bold flex flex-wrap items-center gap-x-2 gap-y-1"
+          style={{
+            background: "rgba(124,58,237,0.08)",
+            border: "1px dashed rgba(124,58,237,0.45)",
+            color: "#4c1d95",
+          }}
+        >
+          <span>🧪 채점 체크</span>
+          <span>
+            캡처 인용 <b>{quality.quoteCount}개</b>{" "}
+            {quality.quoteMinOk ? "✓ (3개 이상)" : "⚠ (3개 미만)"}
+          </span>
+          <span>
+            4섹션 <b>{quality.sectionsFilled}/{quality.sectionsTotal}</b>
+          </span>
+        </div>
+      )}
+
       {/* ① 온도 + 판정 */}
       <div
         className="anim-slide-up rounded-[1.5rem] p-5 relative overflow-hidden"
@@ -147,8 +212,269 @@ export default function PremiumValueStack({ result, targetName }) {
         </div>
       )}
 
-      {/* ③ 네가 적은 '그 순간' 정밀 해부 + 속마음 3줄 */}
-      {deepDive && (
+      {/* ===== 유료 4섹션 (신규) ===== */}
+
+      {/* ① 그 모순의 진짜 이유 — 속마음 해부 */}
+      {contradiction && (
+        <div
+          className="anim-slide-up rounded-2xl p-4"
+          style={{
+            background: "linear-gradient(155deg,#FFFDF7,#FFF3DC)",
+            border: "1.5px solid rgba(232,120,10,0.30)",
+          }}
+        >
+          <div className="flex items-center gap-2 mb-0.5">
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full text-white" style={{ background: "#e8780a" }}>
+              ①
+            </span>
+            <h3 className="text-[14px] font-extrabold text-gray-900">
+              그 모순의 진짜 이유
+            </h3>
+          </div>
+          <p className="text-[10.5px] text-gray-500 mb-2.5">
+            겉으로 보이는 태도 vs 진짜 속마음 — 캡처 대사로 해부했어요
+          </p>
+
+          {contradiction.contradiction && (
+            <p className="text-[14.5px] font-extrabold text-gray-900 leading-snug">
+              {contradiction.contradiction}
+            </p>
+          )}
+          {contradiction.evidenceQuotes?.length > 0 && (
+            <QuoteList quotes={contradiction.evidenceQuotes} />
+          )}
+          {contradiction.surface && (
+            <div className="mt-3 rounded-xl bg-white/80 px-3 py-2 border border-amber-200/60">
+              <p className="text-[9.5px] font-extrabold text-amber-700 mb-0.5">겉으로 보이는 건</p>
+              <p className="text-[12px] text-gray-800 leading-relaxed whitespace-pre-wrap">
+                {contradiction.surface}
+              </p>
+            </div>
+          )}
+          {contradiction.truth && (
+            <div className="mt-2 rounded-xl px-3 py-2" style={{ background: "rgba(254,229,0,0.22)" }}>
+              <p className="text-[9.5px] font-extrabold text-rose-700 mb-0.5">진짜 속마음 해부</p>
+              <p className="text-[12.5px] font-semibold text-gray-900 leading-relaxed whitespace-pre-wrap">
+                {contradiction.truth}
+              </p>
+            </div>
+          )}
+          {contradiction.truthLines?.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[10px] font-extrabold text-amber-700 mb-1">
+                상대 진짜 속마음 3줄
+              </p>
+              <ol className="space-y-1.5">
+                {contradiction.truthLines.map((line, i) => (
+                  <li key={i} className="flex gap-2 text-[12px] text-gray-800 leading-relaxed">
+                    <span
+                      className="shrink-0 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center text-white mt-0.5"
+                      style={{ background: "#e8780a" }}
+                    >
+                      {i + 1}
+                    </span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ② 이 사람 취향 & 지뢰 */}
+      {taste && (taste.likes?.length > 0 || taste.dislikes?.length > 0) && (
+        <div
+          className="anim-slide-up rounded-2xl p-4"
+          style={{ background: "rgba(255,255,255,0.9)", border: "1.5px solid rgba(232,120,10,0.22)" }}
+        >
+          <div className="flex items-center gap-2 mb-0.5">
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full text-white" style={{ background: "#e8780a" }}>
+              ②
+            </span>
+            <h3 className="text-[14px] font-extrabold text-gray-900">
+              이 사람 취향 &amp; 지뢰
+            </h3>
+          </div>
+          <p className="text-[10.5px] text-gray-500 mb-3">
+            좋아할 확률 높은 것 vs 싫어할 확률 높은 것
+          </p>
+
+          <div className="space-y-3">
+            {taste.likes?.length > 0 && (
+              <div className="rounded-xl px-3 py-2.5" style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.22)" }}>
+                <p className="text-[11px] font-extrabold text-emerald-800 mb-1.5">
+                  💚 좋아할 확률 높은 것
+                </p>
+                <ul className="space-y-2">
+                  {taste.likes.map((it, i) => (
+                    <li key={i} className="text-[12px] leading-relaxed">
+                      <p className="font-extrabold text-gray-900">{it.trait}</p>
+                      {it.why && <p className="text-[11.5px] text-gray-700 mt-0.5">{it.why}</p>}
+                      {it.quote && (
+                        <p className="text-[11px] font-bold text-emerald-800 mt-0.5">“{it.quote}”</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {taste.dislikes?.length > 0 && (
+              <div className="rounded-xl px-3 py-2.5" style={{ background: "rgba(244,63,94,0.07)", border: "1px solid rgba(244,63,94,0.22)" }}>
+                <p className="text-[11px] font-extrabold text-rose-800 mb-1.5">
+                  💣 싫어할 확률 높은 것 (지뢰)
+                </p>
+                <ul className="space-y-2">
+                  {taste.dislikes.map((it, i) => (
+                    <li key={i} className="text-[12px] leading-relaxed">
+                      <p className="font-extrabold text-gray-900">{it.trait}</p>
+                      {it.why && <p className="text-[11.5px] text-gray-700 mt-0.5">{it.why}</p>}
+                      {it.quote && (
+                        <p className="text-[11px] font-bold text-rose-800 mt-0.5">“{it.quote}”</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ③ 실전 행동 가이드 — 이 리포트의 메인 */}
+      {actionGuide && (
+        <div
+          className="anim-slide-up rounded-2xl p-4 relative overflow-hidden"
+          style={{
+            background: "linear-gradient(160deg,#FFF8E1 0%,#FFE9A8 55%,#FFD9C7 100%)",
+            border: "2px solid rgba(232,120,10,0.35)",
+            boxShadow: "0 10px 28px rgba(232,120,10,0.16)",
+          }}
+        >
+          <div className="flex items-center gap-2 mb-0.5">
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full text-white" style={{ background: "#e8780a" }}>
+              ③
+            </span>
+            <h3 className="text-[15px] font-extrabold text-gray-900">
+              실전 행동 가이드
+            </h3>
+            <span className="ml-auto text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/80 text-amber-800 border border-amber-200">
+              이 리포트의 핵심
+            </span>
+          </div>
+          <p className="text-[10.5px] text-amber-900/80 mb-3">
+            앞으로 며칠간 유리한 포지션 · 연락 템포 · 추천 액션
+          </p>
+
+          {actionGuide.position && (
+            <div className="rounded-xl bg-white/80 px-3 py-2.5 border border-amber-200/70">
+              <p className="text-[9.5px] font-extrabold text-amber-700 mb-0.5">
+                🏹 지금 나에게 유리한 포지션
+              </p>
+              <p className="text-[12.5px] font-bold text-gray-900 leading-relaxed whitespace-pre-wrap">
+                {actionGuide.position}
+              </p>
+            </div>
+          )}
+
+          {actionGuide.tempo && (
+            <div className="mt-2 rounded-xl bg-white/80 px-3 py-2.5 border border-amber-200/70">
+              <p className="text-[9.5px] font-extrabold text-amber-700 mb-0.5">
+                ⏱ 연락 템포
+              </p>
+              <p className="text-[12px] text-gray-800 leading-relaxed whitespace-pre-wrap">
+                {actionGuide.tempo}
+              </p>
+            </div>
+          )}
+
+          {actionGuide.actions?.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[10px] font-extrabold text-amber-800 mb-1.5">
+                추천 액션 (순서대로)
+              </p>
+              <ol className="space-y-2">
+                {actionGuide.actions.map((a, i) => (
+                  <li
+                    key={i}
+                    className="rounded-xl bg-white/85 px-3 py-2.5"
+                    style={{ border: "1px solid rgba(232,120,10,0.18)" }}
+                  >
+                    <div className="flex items-start gap-2">
+                      <span
+                        className="shrink-0 w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center text-white mt-0.5"
+                        style={{ background: "#e8780a" }}
+                      >
+                        {i + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        {a.timing && (
+                          <span className="inline-block text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 mb-1">
+                            {a.timing}
+                          </span>
+                        )}
+                        <p className="text-[12.5px] font-extrabold text-gray-900 leading-snug">
+                          {a.do}
+                        </p>
+                        {a.why && (
+                          <p className="mt-0.5 text-[11px] text-gray-600 leading-relaxed">
+                            → {a.why}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ④ 절대 밟으면 안 되는 행동 1~2 */}
+      {neverDoList.length > 0 && (
+        <div
+          className="anim-slide-up rounded-2xl p-4"
+          style={{ background: "rgba(255,241,242,0.92)", border: "1px solid rgba(220,38,38,0.24)" }}
+        >
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full text-white" style={{ background: "#dc2626" }}>
+              ④
+            </span>
+            <h3 className="text-[14px] font-extrabold text-rose-900">
+              절대 밟으면 안 되는 행동 {neverDoList.length > 1 ? "1~2" : "1가지"}
+            </h3>
+          </div>
+          <ol className="space-y-2.5">
+            {neverDoList.map((n, i) => (
+              <li
+                key={i}
+                className="rounded-xl bg-white/75 px-3 py-2.5"
+                style={{ border: "1px solid rgba(220,38,38,0.14)" }}
+              >
+                <p className="text-[13px] font-extrabold text-gray-900 leading-snug">
+                  {neverDoList.length > 1 ? `${i + 1}. ` : ""}
+                  {n.action}
+                </p>
+                {n.why && (
+                  <p className="mt-1 text-[11.5px] text-gray-700 leading-relaxed">
+                    → {n.why}
+                  </p>
+                )}
+                {n.alternative && (
+                  <p className="mt-1.5 text-[11.5px] text-emerald-800 leading-relaxed rounded-lg bg-emerald-50/90 px-2.5 py-1.5">
+                    대신 이렇게: {n.alternative}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {/* ===== 구버전 결과 호환 fallback (신규 4섹션이 전혀 없을 때만) ===== */}
+      {showLegacyFallback && deepDive && (
         <div
           className="anim-slide-up rounded-2xl p-4"
           style={{ background: "linear-gradient(155deg,#FFFDF7,#FFF6E4)", border: "1.5px solid rgba(232,120,10,0.26)" }}
@@ -192,8 +518,7 @@ export default function PremiumValueStack({ result, targetName }) {
         </div>
       )}
 
-      {/* ④ 진짜 속마음 3줄 */}
-      {trueFeelings.length > 0 && (
+      {showLegacyFallback && trueFeelings.length > 0 && (
         <div className="anim-slide-up rounded-2xl p-4"
           style={{ background: "rgba(255,255,255,0.88)", border: "1px solid rgba(232,120,10,0.18)" }}>
           <h3 className="text-[13px] font-extrabold text-gray-900 mb-0.5">
@@ -226,12 +551,11 @@ export default function PremiumValueStack({ result, targetName }) {
         </div>
       )}
 
-      {/* ⑤ 복붙 멘트 3선 */}
-      {replies.length > 0 && (
+      {showLegacyFallback && replies.length > 0 && (
         <div className="anim-slide-up rounded-2xl p-4"
           style={{ background: "rgba(255,255,255,0.9)", border: "1px solid rgba(162,155,254,0.4)" }}>
           <h3 className="text-[13px] font-extrabold text-gray-900 mb-0.5">
-            📤 내 MBTI 말투로 쓴 카톡 멘트 3선
+            📤 내 MBTI 말투로 쓴 카톡 멘트 3선 (구버전 결과)
           </h3>
           <p className="text-[10.5px] text-gray-500 mb-2.5">
             그대로 복사해서 보내면 돼요 (탭하면 복사)
@@ -288,29 +612,27 @@ export default function PremiumValueStack({ result, targetName }) {
         </div>
       )}
 
-      {/* ⑥ 절대 하면 안 되는 1가지 */}
-      {neverDo && (
+      {showLegacyFallback && legacyNeverDo && (
         <div className="anim-slide-up rounded-2xl p-4"
           style={{ background: "rgba(255,241,242,0.9)", border: "1px solid rgba(220,38,38,0.22)" }}>
           <h3 className="text-[13px] font-extrabold text-rose-900 mb-1.5">
             ⛔ 절대 하면 안 되는 1가지
           </h3>
           <p className="text-[13.5px] font-extrabold text-gray-900 leading-snug">
-            {neverDo.action}
+            {legacyNeverDo.action}
           </p>
-          {neverDo.why && (
-            <p className="mt-1.5 text-[11.5px] text-gray-700 leading-relaxed">{neverDo.why}</p>
+          {legacyNeverDo.why && (
+            <p className="mt-1.5 text-[11.5px] text-gray-700 leading-relaxed">{legacyNeverDo.why}</p>
           )}
-          {neverDo.alternative && (
+          {legacyNeverDo.alternative && (
             <p className="mt-2 text-[11.5px] text-emerald-800 leading-relaxed rounded-lg bg-emerald-50/80 px-2.5 py-1.5">
-              대신 이렇게: {neverDo.alternative}
+              대신 이렇게: {legacyNeverDo.alternative}
             </p>
           )}
         </div>
       )}
 
-      {/* ⑦ 공략 타이밍 */}
-      {timing && (
+      {showLegacyFallback && timing && (
         <div className="anim-slide-up rounded-2xl p-4"
           style={{ background: "rgba(255,255,255,0.9)", border: "1px solid rgba(232,120,10,0.2)" }}>
           <h3 className="text-[13px] font-extrabold text-gray-900 mb-1.5">

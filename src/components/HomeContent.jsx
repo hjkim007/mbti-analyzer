@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import Header from "@/components/Header";
 import TierPickScreen from "@/components/TierPickScreen";
 import CrushInputWizard from "@/components/CrushInputWizard";
@@ -26,6 +26,28 @@ export default function HomeContent() {
   const analysis = useAnalysis();
   const payment = usePayment();
   const formTopRef = useRef(null);
+
+  /** 프리뷰(Vercel Preview)·로컬 dev 전용 테스트 모드 — 운영에선 서버가 항상 false */
+  const [previewTestEnabled, setPreviewTestEnabled] = useState(false);
+  const [testModeOn, setTestModeOn] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/test-mode", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d?.enabled) {
+          setPreviewTestEnabled(true);
+          setTestModeOn(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const testModeActive = previewTestEnabled && testModeOn;
 
   const freeRemaining =
     analysis.freeCount != null
@@ -253,9 +275,17 @@ export default function HomeContent() {
   };
 
   const handleGoPremium = useCallback(() => {
+    /** 프리뷰 테스트 모드면 결제 모달 없이 바로 유료 리포트 재분석 */
+    if (testModeActive) {
+      analysis.runPremiumTestAnalysis();
+      return;
+    }
     /** 무료 결과의 잠금 CTA → 다시 입력하지 않고 결제 모달로 직행 */
     analysis.openUpgradePayment();
-  }, [analysis]);
+  }, [analysis, testModeActive]);
+
+  const handleRequestAnalysis = () =>
+    analysis.requestAnalysis({ testMode: testModeActive });
 
   /** 캡처를 더 넣고 싶을 때만 프리미엄 입력(업로드)으로 보낸다 */
   const handleAddCapturesThenPay = useCallback(() => {
@@ -328,6 +358,22 @@ export default function HomeContent() {
       />
 
       <main className="max-w-lg mx-auto px-4 pb-24 relative">
+        {previewTestEnabled && (
+          <div
+            className="mt-3 rounded-xl border border-violet-400/60 bg-violet-50/95 px-3 py-2 text-center text-[11px] text-violet-900"
+            role="status"
+          >
+            <strong>🧪 프리뷰 테스트 모드</strong> — 결제 없이 유료 리포트 열림{" "}
+            <button
+              type="button"
+              onClick={() => setTestModeOn((v) => !v)}
+              className="font-extrabold underline underline-offset-2"
+            >
+              {testModeOn ? "ON · 끄기" : "OFF · 켜기"}
+            </button>
+          </div>
+        )}
+
         {isDevModeClient() && (
           <div
             className="mt-3 rounded-xl border border-amber-400/60 bg-amber-50/90 px-3 py-2 text-center text-[11px] text-amber-900"
@@ -400,7 +446,7 @@ export default function HomeContent() {
               onAddImages={analysis.addImages}
               onRemoveImage={analysis.removeImage}
               onTargetNameChange={analysis.setTargetName}
-              requestAnalysis={analysis.requestAnalysis}
+              requestAnalysis={handleRequestAnalysis}
               canAnalyze={analysis.canAnalyze}
               isAnalysisBusy={analysis.isAnalysisBusy}
               freeCount={analysis.freeCount}
@@ -447,6 +493,7 @@ export default function HomeContent() {
             analysisMode={normalizedResult.analysisMode}
             onGoPremium={handleGoPremium}
             onAddCapturesThenPay={handleAddCapturesThenPay}
+            testMode={testModeActive}
           />
         )}
       </main>

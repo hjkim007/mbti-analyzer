@@ -332,6 +332,272 @@ export function normalizeHookQuote(raw) {
   return quote || why ? { quote, why } : null;
 }
 
+/** 대사 인용 문자열의 바깥 따옴표·괄호를 벗긴다 */
+function cleanQuote(v) {
+  return str(v)
+    .replace(/^[\s"'“”‘’「」]+|[\s"'“”‘’「」]+$/g, "")
+    .trim();
+}
+
+function strList(raw, max = 3, maxLen = 200) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((x) => str(x).slice(0, maxLen))
+    .filter(Boolean)
+    .slice(0, max);
+}
+
+/**
+ * 유료 ①: 그 모순의 진짜 이유 (속마음 해부)
+ * { contradiction, surface, evidenceQuotes[], truth, truthLines[3] }
+ */
+export function normalizeContradictionReveal(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out = {
+    contradiction: str(raw.contradiction).slice(0, 220),
+    surface: str(raw.surface).slice(0, 420),
+    evidenceQuotes: strList(raw.evidenceQuotes, 4, 140)
+      .map(cleanQuote)
+      .filter((q) => q.length >= 2),
+    truth: str(raw.truth).slice(0, 1000),
+    truthLines: strList(raw.truthLines, 3, 260),
+  };
+  if (
+    !out.contradiction &&
+    !out.surface &&
+    !out.truth &&
+    out.truthLines.length === 0 &&
+    out.evidenceQuotes.length === 0
+  ) {
+    return null;
+  }
+  return out;
+}
+
+/**
+ * 유료 ②: 이 사람 취향 & 지뢰
+ * { likes: [{trait, why, quote}], dislikes: [{trait, why, quote}] }
+ */
+export function normalizeTasteAndLandmines(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const mapItem = (x) => {
+    if (typeof x === "string") {
+      const trait = x.trim().slice(0, 90);
+      return trait ? { trait, why: "", quote: "" } : null;
+    }
+    if (!x || typeof x !== "object") return null;
+    const trait = str(x.trait || x.item || x.label).slice(0, 90);
+    const why = str(x.why || x.reason).slice(0, 320);
+    const quote = cleanQuote(x.quote).slice(0, 140);
+    if (!trait && !why) return null;
+    return { trait, why, quote: quote.length >= 2 ? quote : "" };
+  };
+  const likes = (Array.isArray(raw.likes) ? raw.likes : [])
+    .map(mapItem)
+    .filter(Boolean)
+    .slice(0, 4);
+  const dislikes = (Array.isArray(raw.dislikes) ? raw.dislikes : [])
+    .map(mapItem)
+    .filter(Boolean)
+    .slice(0, 4);
+  if (!likes.length && !dislikes.length) return null;
+  return { likes, dislikes };
+}
+
+/**
+ * 유료 ③: 실전 행동 가이드 (이 리포트의 메인)
+ * { position, tempo, actions: [{timing, do, why}] }
+ */
+export function normalizeActionGuide(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const actions = (Array.isArray(raw.actions) ? raw.actions : [])
+    .map((x) => {
+      if (typeof x === "string") {
+        const doText = x.trim().slice(0, 260);
+        return doText ? { timing: "", do: doText, why: "" } : null;
+      }
+      if (!x || typeof x !== "object") return null;
+      const timing = str(x.timing || x.when).slice(0, 48);
+      const doText = str(x.do || x.action).slice(0, 280);
+      const why = str(x.why || x.reason).slice(0, 320);
+      if (!doText && !why) return null;
+      return { timing, do: doText, why };
+    })
+    .filter(Boolean)
+    .slice(0, 4);
+  const out = {
+    position: str(raw.position).slice(0, 420),
+    tempo: str(raw.tempo).slice(0, 320),
+    actions,
+  };
+  if (!out.position && !out.tempo && out.actions.length === 0) return null;
+  return out;
+}
+
+/**
+ * 유료 ④: 절대 밟으면 안 되는 행동 1~2가지
+ * [{ action, why, alternative }]
+ */
+export function normalizeNeverDoList(raw) {
+  if (!raw) return [];
+  const arr = Array.isArray(raw) ? raw : [raw];
+  return arr
+    .map((x) => {
+      if (!x || typeof x !== "object") return null;
+      const action = str(x.action).slice(0, 220);
+      const why = str(x.why).slice(0, 420);
+      const alternative = str(x.alternative).slice(0, 260);
+      return action || why ? { action, why, alternative } : null;
+    })
+    .filter(Boolean)
+    .slice(0, 2);
+}
+
+const QUOTE_PATTERN = /["“”「」]([^"“”「」]{2,90})["“”「」]/g;
+
+function extractQuotesFromText(text) {
+  const out = [];
+  if (typeof text !== "string" || !text) return out;
+  QUOTE_PATTERN.lastIndex = 0;
+  let m;
+  while ((m = QUOTE_PATTERN.exec(text)) !== null) {
+    const q = m[1].trim();
+    if (q.length >= 2) out.push(q);
+  }
+  return out;
+}
+
+function quoteKey(q) {
+  return String(q)
+    .replace(/[\s"'“”‘’「」·.,!?~…]+/g, "")
+    .toLowerCase();
+}
+
+/**
+ * 결과 전체에서 캡처 대사 인용(따옴표 안 문장)을 모아 중복 제거한다.
+ * @returns {string[]}
+ */
+export function collectCaptureQuotes(result) {
+  if (!result || typeof result !== "object") return [];
+  const raw = [];
+
+  const cr = result.contradictionReveal;
+  if (cr && typeof cr === "object") {
+    if (Array.isArray(cr.evidenceQuotes)) {
+      cr.evidenceQuotes.forEach((q) => raw.push(cleanQuote(q)));
+    }
+    raw.push(...extractQuotesFromText(cr.contradiction));
+    raw.push(...extractQuotesFromText(cr.surface));
+    raw.push(...extractQuotesFromText(cr.truth));
+    if (Array.isArray(cr.truthLines)) {
+      cr.truthLines.forEach((t) => raw.push(...extractQuotesFromText(t)));
+    }
+  }
+
+  const tl = result.tasteAndLandmines;
+  if (tl && typeof tl === "object") {
+    [...(tl.likes || []), ...(tl.dislikes || [])].forEach((it) => {
+      if (!it || typeof it !== "object") return;
+      if (it.quote) raw.push(cleanQuote(it.quote));
+      raw.push(...extractQuotesFromText(it.why));
+      raw.push(...extractQuotesFromText(it.trait));
+    });
+  }
+
+  const ag = result.actionGuide;
+  if (ag && typeof ag === "object") {
+    raw.push(...extractQuotesFromText(ag.position));
+    raw.push(...extractQuotesFromText(ag.tempo));
+    (Array.isArray(ag.actions) ? ag.actions : []).forEach((a) => {
+      if (!a || typeof a !== "object") return;
+      raw.push(...extractQuotesFromText(a.do));
+      raw.push(...extractQuotesFromText(a.why));
+    });
+  }
+
+  (Array.isArray(result.neverDoList) ? result.neverDoList : []).forEach((n) => {
+    if (!n || typeof n !== "object") return;
+    raw.push(...extractQuotesFromText(n.action));
+    raw.push(...extractQuotesFromText(n.why));
+  });
+
+  const v = result.verdict;
+  if (v && typeof v === "object") {
+    if (Array.isArray(v.evidence)) {
+      v.evidence.forEach((e) => raw.push(...extractQuotesFromText(e)));
+    }
+    raw.push(...extractQuotesFromText(v.headline));
+    raw.push(...extractQuotesFromText(v.oneLine));
+  }
+
+  const m = result.signalMetrics;
+  if (m && typeof m === "object") {
+    [...(m.openness || []), ...(m.avoidance || [])].forEach((x) => {
+      raw.push(...extractQuotesFromText(x));
+    });
+  }
+
+  if (Array.isArray(result.trueFeelings)) {
+    result.trueFeelings.forEach((f) => {
+      if (f && typeof f === "object" && f.quote) raw.push(cleanQuote(f.quote));
+    });
+  }
+  if (Array.isArray(result.observedFeatures)) {
+    result.observedFeatures.forEach((x) => raw.push(...extractQuotesFromText(x)));
+  }
+  if (Array.isArray(result.keyEvidenceSummary)) {
+    result.keyEvidenceSummary.forEach((x) => {
+      if (!x || typeof x !== "object") return;
+      if (x.snippet) raw.push(cleanQuote(x.snippet));
+      raw.push(...extractQuotesFromText(x.snippet));
+    });
+  }
+
+  const seen = new Set();
+  const unique = [];
+  for (const q of raw) {
+    const c = cleanQuote(q);
+    if (c.length < 2 || c.length > 100) continue;
+    const key = quoteKey(c);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(c);
+  }
+  return unique;
+}
+
+/**
+ * 유료 리포트 품질 감사 — 캡처 인용 수·4섹션 충족 여부.
+ * 서버(API 응답 reportMeta)와 프리뷰 채점 바가 같은 값을 쓴다.
+ */
+export function computeReportQuality(result) {
+  const quotes = collectCaptureQuotes(result);
+  const cr = result?.contradictionReveal;
+  const tl = result?.tasteAndLandmines;
+  const ag = result?.actionGuide;
+  const nd = Array.isArray(result?.neverDoList) ? result.neverDoList : [];
+  const sections = {
+    contradictionReveal: Boolean(
+      cr && (cr.truth || cr.truthLines?.length || cr.evidenceQuotes?.length),
+    ),
+    tasteAndLandmines: Boolean(
+      tl && (tl.likes?.length > 0 || tl.dislikes?.length > 0),
+    ),
+    actionGuide: Boolean(
+      ag && (ag.position || ag.tempo || ag.actions?.length > 0),
+    ),
+    neverDoList: nd.length > 0,
+  };
+  const sectionsFilled = Object.values(sections).filter(Boolean).length;
+  return {
+    quoteCount: quotes.length,
+    quoteMinOk: quotes.length >= 3,
+    sections,
+    sectionsFilled,
+    sectionsTotal: 4,
+  };
+}
+
 /**
  * 유료 ②: 사용자가 적은 '그 순간' 정밀 해부 + 속마음 3줄
  * { moment, anatomy, truthLines[3] }
@@ -424,8 +690,27 @@ export function normalizeCrushCore(raw) {
   const neverDo = normalizeNeverDo(raw.neverDo);
   if (neverDo) out.neverDo = neverDo;
 
+  /** 유료 4섹션(신규 스키마) */
+  const contradictionReveal = normalizeContradictionReveal(raw.contradictionReveal);
+  if (contradictionReveal) out.contradictionReveal = contradictionReveal;
+
+  const tasteAndLandmines = normalizeTasteAndLandmines(raw.tasteAndLandmines);
+  if (tasteAndLandmines) out.tasteAndLandmines = tasteAndLandmines;
+
+  const actionGuide = normalizeActionGuide(raw.actionGuide);
+  if (actionGuide) out.actionGuide = actionGuide;
+
+  let neverDoList = normalizeNeverDoList(raw.neverDoList);
+  /** 구버전 neverDo 단건 → neverDoList 1개로 호환 */
+  if (neverDoList.length === 0 && neverDo) neverDoList = [neverDo];
+  if (neverDoList.length) out.neverDoList = neverDoList;
+
   const timing = normalizeTimingPlan(raw.timingPlan);
   if (timing) out.timingPlan = timing;
+
+  if (raw.reportMeta && typeof raw.reportMeta === "object" && !Array.isArray(raw.reportMeta)) {
+    out.reportMeta = raw.reportMeta;
+  }
 
   const hook = normalizeHookQuote(raw.hookQuote);
   if (hook) out.hookQuote = hook;

@@ -12,29 +12,36 @@ import TemperatureGauge from "./TemperatureGauge";
 import ShareCard from "./ShareCard";
 
 /**
- * 잠긴 처방 3장 — 유료 4종(판정·속마음 3줄·복붙 멘트·금지행동/타이밍)을
- * 스크롤 피로 없이 3블록으로 압축한다. 카드 아무 곳이나 누르면 결제창이 뜬다.
+ * 잠긴 해답 4장 — 유료 리포트 4섹션(모순 해부·취향&지뢰·실전 행동 가이드·절대 금지)을
+ * 스크롤 피로 없이 4블록으로 압축한다. 카드 아무 곳이나 누르면 결제창이 뜬다.
  */
 const PAID_CARDS = [
   {
-    key: "feelings",
-    icon: "💗",
-    title: "상대 진짜 속마음 3줄",
-    meta: "네가 적은 '그 순간' 해부 + 속마음 요약",
+    key: "contradiction",
+    icon: "💔",
+    title: "그 모순의 진짜 이유",
+    meta: "겉말 vs 속마음 해부 — 캡처 실제 대사 인용",
     bars: [94, 68],
   },
   {
-    key: "replies",
-    icon: "📤",
-    title: "지금 보내면 먹히는 복붙 답장 3개",
-    meta: "찔러보기 · 온도 올리기 · 확인사살",
+    key: "taste",
+    icon: "🎯",
+    title: "이 사람 취향 & 지뢰",
+    meta: "좋아할 확률 높은 것 vs 싫어할 확률 높은 것",
     bars: [88, 62],
+  },
+  {
+    key: "action",
+    icon: "🧭",
+    title: "실전 행동 가이드",
+    meta: "앞으로 며칠간 유리한 포지션 · 연락 템포 · 추천 액션",
+    bars: [92, 70],
   },
   {
     key: "never",
     icon: "⛔",
-    title: "지금 하면 안 되는 한 가지",
-    meta: "역효과 나는 행동 + 대신 할 행동 · 타이밍",
+    title: "절대 밟으면 안 되는 행동 1~2",
+    meta: "하면 바로 식는 이유 + 대신 할 행동",
     bars: [80, 56],
   },
 ];
@@ -58,30 +65,40 @@ function LockedTail({ blocks = 7 }) {
 }
 
 /**
- * 맞춤 미끼 한 줄 — 실제 분석 값(인용·센 숫자)으로 앞부분을 선명하게 만들고
- * 뒷부분(진짜 뜻·갈리는 답)은 자물쇠로 막는다.
+ * 맞춤 미끼 한 줄 — 실제 분석 값(대사 인용·센 숫자)으로 앞부분을 선명하게 만들고
+ * 뒷부분(결정적 이유·진짜 뜻)은 자물쇠로 막는다.
  */
-function buildBait({ hookQuote, chips, temp, band, who }) {
+function buildBait({ hookQuote, chips, temp, band, who, flags }) {
   const quote = String(hookQuote?.quote || "").trim();
-  const lead = quote
-    ? `「${quote}」 이 한마디,`
-    : `${who} 카톡에서 센 숫자 —`;
+  const quoteWhy = String(hookQuote?.why || "").trim();
+  const lockedLabel = "이 사람이 멈칫한 결정적 이유 1가지가 잡혔어요. 그게";
+  if (quote) {
+    return {
+      lead: `「${quote}」 이 한마디,`,
+      signals: quoteWhy || "겉으로 보이는 태도와 실제 행동이 어긋나는 지점이 하나 잡혔어요.",
+      lockedLabel,
+    };
+  }
   const signalBits = chips
     .slice(0, 3)
     .map((c) => `${c.label} ${String(c.value).replace(/^상대\s*/, "상대 ")}`)
     .join(" · ");
+  const flagLabel = String(flags?.[0]?.label || "").trim();
   const signals =
     signalBits || `호감 온도 ${temp.value}° · ${band.label} 구간`;
-  const lockedLabel = quote
-    ? "그 말의 진짜 뜻은"
-    : "이 숫자가 호감인지 예의인지, 답은";
-  return { lead, signals, lockedLabel };
+  return {
+    lead: flagLabel
+      ? `「${flagLabel}」 이 모순,`
+      : `${who} 카톡에서 센 숫자 —`,
+    signals,
+    lockedLabel,
+  };
 }
 
 /**
- * 무료 결과 = 진단까지, 유료 = 처방.
- * 보여주는 것(진단): 호감 온도 · 추정 MBTI · 팩폭 한 줄 · 캡처에서 센 숫자 · 그 상황 한 줄
- * 잠그는 것(처방): 속마음 3줄 · 복붙 답장 3개 · 금지 행동/타이밍 (+ 어장 vs 진심 판정)
+ * 무료 결과 = 진단 + 미끼, 유료 = 4섹션 해답.
+ * 보여주는 것(무료): 호감 온도 · 팩폭 한 줄 · 캡처에서 센 숫자 4칸 · 그 상황/고민 한 줄 · 결정적 한마디 미끼
+ * 잠그는 것(유료 4섹션): ① 그 모순의 진짜 이유 ② 취향 & 지뢰 ③ 실전 행동 가이드 ④ 절대 밟으면 안 되는 행동
  */
 export default function FreeResultLocked({
   result,
@@ -131,11 +148,24 @@ export default function FreeResultLocked({
 
   const temp = resolveAttractionTemperature(result);
   const band = temperatureBand(temp.value);
-  const chips = buildSignalChips(result);
+  const allChips = buildSignalChips(result);
+  /** 무료 신뢰 카드는 "캡처에서 센 숫자 4칸"으로 고정한다(2×2 그리드) */
+  const chips = allChips.slice(0, 4);
   const guessConf = confidenceDisplay != null ? confidenceDisplay : confidence;
   const who = targetName?.trim() || "이 사람";
   const price = PRODUCT_INFO.price;
-  const bait = buildBait({ hookQuote, chips, temp, band, who });
+  const bait = buildBait({
+    hookQuote,
+    chips,
+    temp,
+    band,
+    who,
+    flags: codeSummary?.flags,
+  });
+  const primaryFlag = codeSummary?.flags?.[0];
+  const lossLine = primaryFlag?.label
+    ? `${who}의 「${primaryFlag.label}」 모순을 모른 채 다음 연락을 보내면, 같은 자리에서 또 막혀요.`
+    : `여기서 닫으면, ${who}의 그 태도가 “바빠서”인지 “마음이 없어서”인지 계속 모른 채예요.`;
   const canPay = typeof onGoPremium === "function";
 
   const handleShare = async () => {
@@ -186,7 +216,7 @@ export default function FreeResultLocked({
             💘 {who} 호감 온도
           </p>
           <span className="text-[10px] font-bold text-gray-400">
-            캡처 {chips.length > 0 ? `${chips.length}개 지표 반영` : "지표 반영"}
+            캡처 {allChips.length > 0 ? `${allChips.length}개 지표 반영` : "지표 반영"}
           </span>
         </div>
 
@@ -356,11 +386,11 @@ export default function FreeResultLocked({
         <span className="h-px flex-1" style={{ background: "rgba(232,120,10,0.25)" }} />
       </div>
       <p className="text-center text-[11.5px] font-bold text-gray-600 mb-2 px-2 leading-snug">
-        아래 3개는 <span className="text-amber-800">처방</span>이에요 — 판정이 아니라{" "}
-        <span className="text-gray-900">“뭐라고 보낼지”</span>
+        아래 4개는 <span className="text-amber-800">해답</span>이에요 — 판정이 아니라{" "}
+        <span className="text-gray-900">“왜 그러는지, 어떻게 움직일지”</span>
       </p>
 
-      {/* 8. 잠긴 처방 3장 — 카드 전체가 결제 버튼 */}
+      {/* 8. 잠긴 해답 4장 — 카드 전체가 결제 버튼 */}
       <div className="space-y-2">
         {PAID_CARDS.map((card) => (
           <button
@@ -410,15 +440,14 @@ export default function FreeResultLocked({
       <div className="mt-3 rounded-2xl px-3.5 py-2.5"
         style={{ background: "rgba(255,241,242,0.75)", border: "1px solid rgba(220,38,38,0.18)" }}>
         <p className="text-[12px] font-extrabold text-rose-900 leading-snug">
-          여기서 닫으면, {who}의 그 짧은 답장이{" "}
-          <span className="text-rose-700">“바빠서”인지 “마음이 없어서”</span>인지 계속 모른 채예요.
+          {lossLine}
         </p>
       </div>
 
       {/* 10. 가격 허들 — 단건 1회 결제 · 커피 반 잔 */}
       <div className="mt-3 flex items-center justify-between px-1">
         <p className="text-[11px] font-bold text-gray-500">
-          판정 · 속마음 3줄 · 복붙 답장 3개 · 금지 1가지
+          모순 해부 · 취향&지뢰 · 실전 행동 가이드 · 절대 금지
         </p>
         <p className="text-[12px] font-extrabold text-gray-800">
           ₩{price.toLocaleString()}
@@ -473,7 +502,7 @@ export default function FreeResultLocked({
               boxShadow: "0 10px 26px rgba(254,229,0,0.5)",
             }}
           >
-            🔓 처방 3개 + 판정 열기 · ₩{price.toLocaleString()}
+            🔓 유료 리포트 4섹션 열기 · ₩{price.toLocaleString()}
           </button>
           <p className="text-[10px] text-center text-gray-500 mt-1.5 font-bold">
             정기구독 아님 · 1회 결제 · 커피 반 잔 값
@@ -487,7 +516,7 @@ export default function FreeResultLocked({
               onClick={onAddCapturesThenPay}
               className="mt-1 w-full py-1.5 text-[10.5px] font-bold text-amber-800 underline underline-offset-2 decoration-amber-300"
             >
-              캡처를 더 넣으면 답장 텀까지 더 정확해져요 (선택)
+              캡처를 더 넣으면 인용 근거가 더 정확해져요 (선택)
             </button>
           )}
         </div>

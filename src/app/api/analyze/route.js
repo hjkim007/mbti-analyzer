@@ -25,8 +25,10 @@ import {
   sanitizeCrushExtra,
 } from "@/lib/crush-answers";
 import { evaluateCrushSignals } from "@/lib/crush-rulebook";
+import { computeReportQuality } from "@/lib/some-signals";
 import {
   isDevModeServer,
+  isTestModeServer,
   summarizeAnalyzeBodyForLog,
 } from "@/lib/dev-mode";
 
@@ -71,7 +73,11 @@ export async function POST(request) {
       background: rawBackground,
       behaviorCheck: rawBehaviorCheck,
       story: rawStory,
+      testMode: rawTestMode,
     } = body;
+
+    /** 프리뷰(Vercel Preview)·로컬 dev 에서만 허용되는 결제 생략 테스트 모드 */
+    const testModeAllowed = Boolean(rawTestMode) && isTestModeServer();
 
     if (devMode) {
       console.log(
@@ -179,7 +185,7 @@ export async function POST(request) {
     }));
 
     const needPay = requiresPayment(mode, count);
-    if (needPay && !paymentId && !devMode) {
+    if (needPay && !paymentId && !devMode && !testModeAllowed) {
       return NextResponse.json(
         {
           success: false,
@@ -194,8 +200,8 @@ export async function POST(request) {
       );
     }
 
-    /** devMode 에서 결제 생략 시 유료 분석으로 기록하지 않음 */
-    const isPaid = needPay && Boolean(paymentId) && !devMode;
+    /** devMode·테스트 모드에서 결제를 생략하면 유료 결제로 기록하지 않음 */
+    const isPaid = needPay && Boolean(paymentId) && !devMode && !testModeAllowed;
 
     let result;
     try {
@@ -287,9 +293,16 @@ export async function POST(request) {
     /** 점수 상한선 룰 — AI가 넘겨도 서버 온도에서 실제로 자른다 */
     result = applyCrushRollup(result, evaluation, { mode });
 
-    /** 무료 결과에는 유료 4종을 스키마 단계에서 남기지 않는다 */
+    /** 무료 결과에는 유료 항목을 스키마 단계에서 남기지 않는다 */
     if (mode === ANALYSIS_MODE.FREE) {
       result = stripPremiumOnlyFields(result);
+    } else {
+      /** 유료 리포트 품질 감사 — 캡처 대사 인용 수·4섹션 충족 여부(프리뷰 채점 바·로그용) */
+      result = { ...result, reportMeta: computeReportQuality(result) };
+      const q = result.reportMeta;
+      if (!q.quoteMinOk || q.sectionsFilled < q.sectionsTotal) {
+        console.warn("[analyze] 유료 리포트 품질 미달", JSON.stringify(q));
+      }
     }
 
     const analysisId = await saveAnalysis({
@@ -303,8 +316,11 @@ export async function POST(request) {
       analysisMode: mode,
     });
 
-    await incrementAnalysisCount(profileId);
-    const newCount = count + 1;
+    /** 테스트 모드에서는 무료 횟수를 소모하지 않는다(반복 채점용) */
+    if (!testModeAllowed) {
+      await incrementAnalysisCount(profileId);
+    }
+    const newCount = testModeAllowed ? count : count + 1;
 
     const meta = getMbtiMeta(result.mbtiType);
 
@@ -317,6 +333,7 @@ export async function POST(request) {
         title: meta.title,
         color: meta.color,
         analysisMode: mode,
+        ...(testModeAllowed ? { testModeApplied: true } : {}),
       },
       freeCount: {
         used: newCount,

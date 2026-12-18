@@ -285,7 +285,7 @@ export default function useAnalysis() {
   );
 
   const callAnalyzeApi = useCallback(
-    async (paymentId, modeOverride) => {
+    async (paymentId, modeOverride, opts = {}) => {
       const deviceId = await getDeviceId();
       const mode =
         modeOverride ||
@@ -314,6 +314,7 @@ export default function useAnalysis() {
         background,
         behaviorCheck,
         story,
+        ...(opts?.testMode ? { testMode: true } : {}),
       };
 
       if (isDevModeClient()) {
@@ -357,7 +358,7 @@ export default function useAnalysis() {
     [images, targetName, memo, isPremiumTab, background, behaviorCheck, story],
   );
 
-  const requestAnalysis = useCallback(async () => {
+  const requestAnalysis = useCallback(async (options = {}) => {
     if (!canAnalyze) return;
     // 로딩 중 중복 요청 방지: 병렬 호출 시 나중에 실패한 요청이 setStage("main")으로 성공 화면을 덮어쓸 수 있음
     if (stage === "loading") return;
@@ -365,6 +366,20 @@ export default function useAnalysis() {
     setGeminiErrorDetail(null);
 
     const mode = isPremiumTab ? ANALYSIS_MODE.PREMIUM : ANALYSIS_MODE.FREE;
+
+    /** 프리뷰 테스트 모드 — 결제·무료 횟수 한도 없이 바로 분석(서버가 preview 배포에서만 허용) */
+    if (options?.testMode) {
+      setIsChecking(true);
+      try {
+        startLoading(callAnalyzeApi(null, mode, { testMode: true }), mode);
+      } catch (err) {
+        setError(rejectReasonToMessage(err, "분석 요청을 시작할 수 없습니다."));
+        setStage("main");
+      } finally {
+        setIsChecking(false);
+      }
+      return;
+    }
 
     if (mode === ANALYSIS_MODE.PREMIUM) {
       if (isDevModeClient()) {
@@ -450,6 +465,16 @@ export default function useAnalysis() {
       setIsChecking(false);
     }
   }, [canAnalyze, callAnalyzeApi, startLoading, isPremiumTab, freeCount, stage]);
+
+  /** 프리뷰 테스트 모드 — 무료 결과에서 결제 없이 바로 유료 리포트 실행(기존 입력 그대로) */
+  const runPremiumTestAnalysis = useCallback(() => {
+    if (stage === "loading") return;
+    setError(null);
+    setGeminiErrorDetail(null);
+    setUpgradePayOpen(false);
+    const apiPromise = callAnalyzeApi(null, ANALYSIS_MODE.PREMIUM, { testMode: true });
+    startLoading(apiPromise, ANALYSIS_MODE.PREMIUM);
+  }, [callAnalyzeApi, startLoading, stage]);
 
   const onPaymentComplete = useCallback(
     async (paymentId) => {
@@ -570,6 +595,7 @@ export default function useAnalysis() {
     setTargetName,
     setMemo,
     requestAnalysis,
+    runPremiumTestAnalysis,
     onPaymentComplete,
     onPaymentCancel,
     switchToPremiumTab,

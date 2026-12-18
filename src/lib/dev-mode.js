@@ -19,6 +19,17 @@ export function isDevModeClient() {
 }
 
 /**
+ * 결제 없이 유료 리포트를 열어볼 수 있는 서버측 테스트 모드.
+ * - Vercel Preview 배포에만 자동 주입되는 `VERCEL_ENV === "preview"` 일 때만 허용한다.
+ *   (운영 배포는 `production`, 임의 호스트는 값이 없으므로 항상 false → 운영 결제 우회 불가)
+ * - 로컬 `next dev` + DEV_MODE=true 도 기존과 동일하게 허용한다.
+ */
+export function isTestModeServer() {
+  if (process.env.VERCEL_ENV === "preview") return true;
+  return isDevModeServer();
+}
+
+/**
  * 로그용: 이미지 base64 제거(용량 폭주 방지)
  * @param {unknown} body
  */

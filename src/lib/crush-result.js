@@ -15,7 +15,13 @@ export const PREMIUM_ONLY_FIELDS = [
   "copyPasteReplies",
   "replyToneNote",
   "neverDo",
+  "neverDoList",
   "timingPlan",
+  /** 유료 4섹션(신규) */
+  "contradictionReveal",
+  "tasteAndLandmines",
+  "actionGuide",
+  "reportMeta",
 ];
 
 /**

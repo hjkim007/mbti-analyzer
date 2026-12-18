@@ -237,10 +237,10 @@ export function normalizeGeminiAnalysisResult(raw, opts = {}) {
     if (!merged.lockedPreview?.labels) {
       merged.lockedPreview = {
         labels: [
-          "어장 vs 호감 판정",
-          "저 말의 진짜 속마음 3줄",
-          "지금 보내면 먹히는 카톡 멘트 3선",
-          "공략 타이밍 · 절대 하면 안 되는 1가지",
+          "① 그 모순의 진짜 이유 (속마음 해부)",
+          "② 이 사람 취향 & 지뢰",
+          "③ 실전 행동 가이드",
+          "④ 절대 밟으면 안 되는 행동 1~2",
         ],
       };
     }
