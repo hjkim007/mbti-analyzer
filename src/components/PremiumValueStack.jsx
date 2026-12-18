@@ -352,9 +352,6 @@ export default function PremiumValueStack({ result, targetName, testMode = false
                   <li key={i} className="text-[12px] leading-relaxed">
                     <p className="font-extrabold text-gray-900">{it.trait}</p>
                     {it.why && <p className="text-[11.5px] text-gray-700 mt-0.5">{it.why}</p>}
-                    {it.quote && (
-                      <p className="text-[11px] font-bold text-emerald-800 mt-0.5">“{it.quote}”</p>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -381,9 +378,6 @@ export default function PremiumValueStack({ result, targetName, testMode = false
                       <li key={i} className="text-[12px] leading-relaxed">
                         <p className="font-extrabold text-gray-900">{it.trait}</p>
                         {it.why && <p className="text-[11.5px] text-gray-700 mt-0.5">{it.why}</p>}
-                        {it.quote && (
-                          <p className="text-[11px] font-bold text-rose-800 mt-0.5">“{it.quote}”</p>
-                        )}
                       </li>
                     ))}
                   </ul>
