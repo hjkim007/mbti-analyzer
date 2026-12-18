@@ -237,10 +237,10 @@ export function normalizeGeminiAnalysisResult(raw, opts = {}) {
     if (!merged.lockedPreview?.labels) {
       merged.lockedPreview = {
         labels: [
-          "① 그 모순의 진짜 이유 (속마음 해부)",
-          "② 이 사람 취향 & 지뢰",
-          "③ 실전 행동 가이드",
-          "④ 절대 밟으면 안 되는 행동 1~2",
+          "결론 — 판정 한 줄 & 핵심 근거",
+          "① 왜 저러는지 (속마음 해부)",
+          "② 그래서 난 어떡해 (당장 할 행동 & 지뢰)",
+          "마무리 — 한 줄 결론 + 공유 카드",
         ],
       };
     }

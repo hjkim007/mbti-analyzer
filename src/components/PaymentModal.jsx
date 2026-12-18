@@ -65,11 +65,11 @@ export default function PaymentModal({
           </p>
           <ul className="space-y-1.5 mb-2.5">
             {[
-              "어장 vs 진심 최종 판정 + 근거 3개",
-              "① 그 모순의 진짜 이유 — 속마음 해부 (캡처 대사 인용)",
-              "② 이 사람 취향 & 지뢰",
-              "③ 실전 행동 가이드 — 포지션 · 연락 템포 · 추천 액션",
-              "④ 절대 밟으면 안 되는 행동 1~2가지",
+              "결론 — 호감 온도 + 판정 한 줄 + 핵심 근거",
+              "① 왜 저러는지 — 속마음 해부 (겉으로 하는 말 vs 진짜 속마음, 캡처 대사 인용)",
+              "② 그래서 난 어떡해 — 유리한 포지션 · 추천 행동 · 먹히는 공략 포인트",
+              "② 절대 밟으면 안 되는 지뢰 — 이 사람이 제일 싫어하는 지뢰 + 대신할 행동",
+              "마무리 — 한 줄 결론 + 공유 카드",
             ].map((t) => (
               <li key={t} className="flex items-start gap-1.5 text-[11.5px] text-gray-700 leading-snug">
                 <span className="text-amber-600 font-bold shrink-0">✓</span>
