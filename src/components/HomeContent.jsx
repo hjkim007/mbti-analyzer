@@ -363,7 +363,7 @@ export default function HomeContent() {
             className="mt-3 rounded-xl border border-violet-400/60 bg-violet-50/95 px-3 py-2 text-center text-[11px] text-violet-900"
             role="status"
           >
-            <strong>🧪 프리뷰 테스트 모드</strong> — 결제 없이 유료 리포트 열림{" "}
+            <strong>🧪 프리뷰 테스트 모드</strong> — 결제 없이 유료 3단 리포트 열림{" "}
             <button
               type="button"
               onClick={() => setTestModeOn((v) => !v)}

@@ -12,37 +12,30 @@ import TemperatureGauge from "./TemperatureGauge";
 import ShareCard from "./ShareCard";
 
 /**
- * 잠긴 해답 4장 — 유료 리포트 4섹션(모순 해부·취향&지뢰·실전 행동 가이드·절대 금지)을
- * 스크롤 피로 없이 4블록으로 압축한다. 카드 아무 곳이나 누르면 결제창이 뜬다.
+ * 잠긴 해답 3장 — 유료 리포트 3단 스토리(결론 → ① 왜 저러는지 → ② 그래서 난 어떡해)를
+ * 스크롤 피로 없이 3블록으로 압축한다. 카드 아무 곳이나 누르면 결제창이 뜬다.
  */
 const PAID_CARDS = [
   {
-    key: "contradiction",
-    icon: "💔",
-    title: "그 모순의 진짜 이유",
-    meta: "겉말 vs 속마음 해부 — 캡처 실제 대사 인용",
+    key: "conclusion",
+    icon: "💘",
+    title: "결론 — 판정 한 줄 & 핵심 근거",
+    meta: "호감 온도 + 판정 한 줄 + 핵심 근거 (캡처 대사 인용)",
     bars: [94, 68],
   },
   {
-    key: "taste",
-    icon: "🎯",
-    title: "이 사람 취향 & 지뢰",
-    meta: "좋아할 확률 높은 것 vs 싫어할 확률 높은 것",
-    bars: [88, 62],
-  },
-  {
-    key: "action",
-    icon: "🧭",
-    title: "실전 행동 가이드",
-    meta: "앞으로 며칠간 유리한 포지션 · 연락 템포 · 추천 액션",
+    key: "why",
+    icon: "💔",
+    title: "① 왜 저러는지 — 속마음 해부",
+    meta: "겉으로 하는 말 vs 진짜 속마음 — 캡처 실제 대사로 해부",
     bars: [92, 70],
   },
   {
-    key: "never",
-    icon: "⛔",
-    title: "절대 밟으면 안 되는 행동 1~2",
-    meta: "하면 바로 식는 이유 + 대신 할 행동",
-    bars: [80, 56],
+    key: "how",
+    icon: "🧭",
+    title: "② 그래서 난 어떡해 — 당장 할 행동 & 지뢰",
+    meta: "유리한 포지션 · 추천 행동 · 먹히는 공략 포인트 · 절대 밟으면 안 되는 지뢰",
+    bars: [88, 62],
   },
 ];
 
@@ -96,9 +89,9 @@ function buildBait({ hookQuote, chips, temp, band, who, flags }) {
 }
 
 /**
- * 무료 결과 = 진단 + 미끼, 유료 = 4섹션 해답.
+ * 무료 결과 = 진단 + 미끼, 유료 = 3단 스토리 해답.
  * 보여주는 것(무료): 호감 온도 · 팩폭 한 줄 · 캡처에서 센 숫자 4칸 · 그 상황/고민 한 줄 · 결정적 한마디 미끼
- * 잠그는 것(유료 4섹션): ① 그 모순의 진짜 이유 ② 취향 & 지뢰 ③ 실전 행동 가이드 ④ 절대 밟으면 안 되는 행동
+ * 잠그는 것(유료 3단 스토리): 결론(판정 & 핵심 근거) → ① 왜 저러는지(속마음 해부) → ② 그래서 난 어떡해(당장 할 행동 & 지뢰) → 마무리
  */
 export default function FreeResultLocked({
   result,
@@ -386,11 +379,11 @@ export default function FreeResultLocked({
         <span className="h-px flex-1" style={{ background: "rgba(232,120,10,0.25)" }} />
       </div>
       <p className="text-center text-[11.5px] font-bold text-gray-600 mb-2 px-2 leading-snug">
-        아래 4개는 <span className="text-amber-800">해답</span>이에요 — 판정이 아니라{" "}
+        아래 3개는 <span className="text-amber-800">해답</span>이에요 — 판정이 아니라{" "}
         <span className="text-gray-900">“왜 그러는지, 어떻게 움직일지”</span>
       </p>
 
-      {/* 8. 잠긴 해답 4장 — 카드 전체가 결제 버튼 */}
+      {/* 8. 잠긴 해답 3장 — 카드 전체가 결제 버튼 */}
       <div className="space-y-2">
         {PAID_CARDS.map((card) => (
           <button
@@ -447,7 +440,7 @@ export default function FreeResultLocked({
       {/* 10. 가격 허들 — 단건 1회 결제 · 커피 반 잔 */}
       <div className="mt-3 flex items-center justify-between px-1">
         <p className="text-[11px] font-bold text-gray-500">
-          모순 해부 · 취향&지뢰 · 실전 행동 가이드 · 절대 금지
+          결론 · ① 왜 저러는지 · ② 그래서 난 어떡해 · 마무리
         </p>
         <p className="text-[12px] font-extrabold text-gray-800">
           ₩{price.toLocaleString()}
@@ -502,7 +495,7 @@ export default function FreeResultLocked({
               boxShadow: "0 10px 26px rgba(254,229,0,0.5)",
             }}
           >
-            🔓 유료 리포트 4섹션 열기 · ₩{price.toLocaleString()}
+            🔓 유료 리포트 3단 스토리 열기 · ₩{price.toLocaleString()}
           </button>
           <p className="text-[10px] text-center text-gray-500 mt-1.5 font-bold">
             정기구독 아님 · 1회 결제 · 커피 반 잔 값

@@ -21,7 +21,7 @@ export default function PaymentModal({
 
   const title = "속마음 리포트 결제";
   const desc = fromResult
-    ? "지금 본 캡처·답변 그대로, 판정과 4섹션 해답을 한 번에"
+    ? "지금 본 캡처·답변 그대로, 판정과 3단 스토리 해답을 한 번에"
     : isDeepTab
       ? "대화 최대 8장으로 판정까지 한 번에 정리해요"
       : `무료 빠른 추정 ${FREE_LIMIT}회를 모두 사용했어요. 판정까지 보려면 결제해 주세요`;

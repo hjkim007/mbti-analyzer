@@ -297,10 +297,10 @@ export async function POST(request) {
     if (mode === ANALYSIS_MODE.FREE) {
       result = stripPremiumOnlyFields(result);
     } else {
-      /** 유료 리포트 품질 감사 — 캡처 대사 인용 수·4섹션 충족 여부(프리뷰 채점 바·로그용) */
+      /** 유료 리포트 품질 감사 — 캡처 대사 인용 수·3단 스토리(결론·①·②) 충족 여부(프리뷰 채점 바·로그용) */
       result = { ...result, reportMeta: computeReportQuality(result) };
       const q = result.reportMeta;
-      if (!q.quoteMinOk || q.sectionsFilled < q.sectionsTotal) {
+      if (!q.quoteMinOk || q.stepsFilled < q.stepsTotal) {
         console.warn("[analyze] 유료 리포트 품질 미달", JSON.stringify(q));
       }
     }

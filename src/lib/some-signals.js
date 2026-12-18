@@ -567,34 +567,40 @@ export function collectCaptureQuotes(result) {
 }
 
 /**
- * 유료 리포트 품질 감사 — 캡처 인용 수·4섹션 충족 여부.
+ * 유료 리포트 품질 감사 — 캡처 인용 수·3단 스토리 충족 여부.
  * 서버(API 응답 reportMeta)와 프리뷰 채점 바가 같은 값을 쓴다.
+ * 3단 스토리: 결론(verdict) → ① 왜 저러는지(contradictionReveal) → ② 그래서 난 어떡해(actionGuide + tasteAndLandmines + neverDoList)
  */
 export function computeReportQuality(result) {
   const quotes = collectCaptureQuotes(result);
+  const v = result?.verdict;
   const cr = result?.contradictionReveal;
   const tl = result?.tasteAndLandmines;
   const ag = result?.actionGuide;
   const nd = Array.isArray(result?.neverDoList) ? result.neverDoList : [];
-  const sections = {
-    contradictionReveal: Boolean(
-      cr && (cr.truth || cr.truthLines?.length || cr.evidenceQuotes?.length),
+  const steps = {
+    conclusion: Boolean(
+      v &&
+        (v.label || v.headline) &&
+        Array.isArray(v.evidence) &&
+        v.evidence.length > 0,
     ),
-    tasteAndLandmines: Boolean(
-      tl && (tl.likes?.length > 0 || tl.dislikes?.length > 0),
+    why: Boolean(
+      cr && (cr.truth || cr.truthLines?.length || cr.evidenceQuotes?.length || cr.surface),
     ),
-    actionGuide: Boolean(
-      ag && (ag.position || ag.tempo || ag.actions?.length > 0),
+    how: Boolean(
+      (ag && (ag.position || ag.tempo || ag.actions?.length > 0)) ||
+        tl ||
+        nd.length > 0,
     ),
-    neverDoList: nd.length > 0,
   };
-  const sectionsFilled = Object.values(sections).filter(Boolean).length;
+  const stepsFilled = Object.values(steps).filter(Boolean).length;
   return {
     quoteCount: quotes.length,
     quoteMinOk: quotes.length >= 3,
-    sections,
-    sectionsFilled,
-    sectionsTotal: 4,
+    steps,
+    stepsFilled,
+    stepsTotal: 3,
   };
 }
 

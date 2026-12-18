@@ -493,9 +493,7 @@ export default function ResultScreen({
         </span>
       </div>
 
-      {/* 유료 핵심: 온도·판정 → 캡처 지표 → 4섹션(모순 해부·취향&지뢰·실전 행동 가이드·절대 금지) */}
-      <PremiumValueStack result={result} targetName={targetName} testMode={testMode} />
-
+      {/* 어떤 입력이 반영됐는지 */}
       {(isMulti || hasMemo) && (
         <div className="text-center mb-4 anim-slide-up">
           <span
@@ -514,7 +512,17 @@ export default function ResultScreen({
         </div>
       )}
 
-      {/* 최상단 요약 카드 — 프리미엄: 공유용 / 무료: 잠금(결제) 훅 */}
+      {/* 유료 3단 스토리: 결론 → ① 왜 저러는지(속마음 해부) → ② 그래서 난 어떡해(당장 할 행동 & 지뢰) */}
+      <PremiumValueStack result={result} targetName={targetName} testMode={testMode} />
+
+      {/* 💌 마무리 — 한 줄 결론 + 요약·공유 카드 */}
+      <div className="anim-slide-up flex items-center gap-2 mt-1 mb-2 px-1">
+        <span className="h-px flex-1" style={{ background: "rgba(232,120,10,0.25)" }} />
+        <span className="text-[10px] font-extrabold text-amber-700">💌 마무리 — 한 줄 결론</span>
+        <span className="h-px flex-1" style={{ background: "rgba(232,120,10,0.25)" }} />
+      </div>
+
+      {/* 마무리 요약 카드 — 프리미엄: 공유용 / 무료: 잠금(결제) 훅 */}
       {isPremium ? (
         <div
           className="anim-slide-up mb-4 rounded-[1.4rem] p-5 relative overflow-hidden"
@@ -529,7 +537,7 @@ export default function ResultScreen({
             className="flex items-center justify-between text-[10px] font-bold tracking-wide"
             style={{ color: "#8a6a2f" }}
           >
-            <span>💬 카톡 말투 리포트</span>
+            <span>💌 마무리 한 줄 결론</span>
             <span>
               {targetName?.trim()
                 ? `${targetName} · ${mbtiType}`
@@ -674,6 +682,9 @@ export default function ResultScreen({
           </p>
         </div>
       )}
+
+      {/* 공유 카드 — 마무리 한 줄 요약을 이미지로 저장·공유 */}
+      <ShareCard result={result} targetName={targetName} />
 
       {/* Premium: 핵심 근거 요약 — 관찰 특징이 없을 때만(중복 방지) */}
       {!useEvidenceLayout &&
@@ -1993,9 +2004,7 @@ export default function ResultScreen({
         </p>
       </div>
 
-      {/* 액션 버튼 — 공유 카드(이미지 저장·공유) / 다시 분석 */}
-      <ShareCard result={result} targetName={targetName} />
-
+      {/* 액션 버튼 — 다시 분석 */}
       <div className="flex gap-3 anim-slide-up delay-6 mb-6">
         <button
           onClick={onReset}
