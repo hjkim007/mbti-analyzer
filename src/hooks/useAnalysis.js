@@ -20,6 +20,7 @@ import {
   CRUSH_QUESTIONS,
   CRUSH_STORY_MIN_LEN,
   CRUSH_MBTI_UNKNOWN,
+  CRUSH_RELATIONSHIP_GOAL_DEFAULT,
 } from "@/constants/crush-scan";
 import {
   isDevModeClient,
@@ -61,6 +62,10 @@ export default function useAnalysis() {
   const [behaviorCheck, setBehaviorCheck] = useState({});
   /** [C-1] 필수 주관식 */
   const [story, setStory] = useState("");
+  /** [D] 원하는 관계 방향 — 4/4 화면 상단 4지선다 (기본: 사귀고 싶어) */
+  const [relationshipGoal, setRelationshipGoal] = useState(
+    CRUSH_RELATIONSHIP_GOAL_DEFAULT,
+  );
   /** 무료 결과에서 '결제하고 바로 열기' — 입력 화면 없이 결제 모달만 띄운다 */
   const [upgradePayOpen, setUpgradePayOpen] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
@@ -220,6 +225,7 @@ export default function useAnalysis() {
     setBackground(DEFAULT_BACKGROUND);
     setBehaviorCheck({});
     setStory("");
+    setRelationshipGoal(CRUSH_RELATIONSHIP_GOAL_DEFAULT);
     setUpgradePayOpen(false);
     setActiveTabState("free");
     setFlowPhase("pickTier");
@@ -310,10 +316,11 @@ export default function useAnalysis() {
         images: base64Images,
         paymentId,
         mode,
-        /** 설계서 v2 [A][B][C] */
+        /** 설계서 v2 [A][B][C] + [D] 원하는 관계 방향 */
         background,
         behaviorCheck,
         story,
+        relationshipGoal,
         ...(opts?.testMode ? { testMode: true } : {}),
       };
 
@@ -355,7 +362,7 @@ export default function useAnalysis() {
       setGeminiErrorDetail(null);
       return data;
     },
-    [images, targetName, memo, isPremiumTab, background, behaviorCheck, story],
+    [images, targetName, memo, isPremiumTab, background, behaviorCheck, story, relationshipGoal],
   );
 
   const requestAnalysis = useCallback(async (options = {}) => {
@@ -538,6 +545,7 @@ export default function useAnalysis() {
     setBackground(DEFAULT_BACKGROUND);
     setBehaviorCheck({});
     setStory("");
+    setRelationshipGoal(CRUSH_RELATIONSHIP_GOAL_DEFAULT);
     setUpgradePayOpen(false);
     setError(null);
     setGeminiErrorDetail(null);
@@ -564,6 +572,8 @@ export default function useAnalysis() {
     background,
     behaviorCheck,
     story,
+    relationshipGoal,
+    setRelationshipGoal,
     checkAnsweredCount,
     allCheckAnswered,
     backgroundComplete,

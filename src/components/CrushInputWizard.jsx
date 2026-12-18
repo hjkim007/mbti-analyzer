@@ -18,6 +18,7 @@ import {
   CRUSH_RECENT_ISSUES_HINT,
   CRUSH_RECENT_ISSUE_EXAMPLES,
   CRUSH_RECENT_ISSUES_MAX_LEN,
+  CRUSH_RELATIONSHIP_GOALS,
 } from "@/constants/crush-scan";
 
 /**
@@ -48,6 +49,8 @@ export default function CrushInputWizard({
   onAnswer,
   story,
   onStoryChange,
+  relationshipGoal,
+  onRelationshipGoalChange,
   memo,
   onMemoChange,
   onAddImages,
@@ -140,6 +143,7 @@ export default function CrushInputWizard({
     }
     if (step === 1) return backgroundReady ? "버튼 몇 번이면 끝나요" : "만난 경로·기간·친밀도·내 MBTI를 골라주세요";
     if (step === 2) return `8문항 중 ${answeredCount}개 답했어요`;
+    if (!relationshipGoal) return "이 관계, 어떻게 하고 싶은지 하나만 골라주세요";
     if (formIncompleteHint) return formIncompleteHint;
     if (canAnalyze && !isPremium && freeCount && used < FREE_LIMIT) {
       return `무료 ${Math.max(0, FREE_LIMIT - used)}회 남음 · 약 5~15초`;
@@ -204,6 +208,8 @@ export default function CrushInputWizard({
         <StoryStep
           story={story}
           onStoryChange={onStoryChange}
+          goal={relationshipGoal}
+          onGoalChange={onRelationshipGoalChange}
           memo={memo}
           onMemoChange={onMemoChange}
           chatCount={chatCount}
@@ -655,8 +661,8 @@ function CheckChip({ ok, children }) {
   );
 }
 
-/** [4] 마지막 — 결정적 순간(필수) + 최근 이슈·현재 관계(권장) */
-function StoryStep({ story, onStoryChange, memo, onMemoChange, chatCount, backgroundReady, answeredCount }) {
+/** [4] 마지막 — 원하는 관계 방향(4지선다) + 결정적 순간(필수) + 최근 이슈·현재 관계(권장) */
+function StoryStep({ story, onStoryChange, goal, onGoalChange, memo, onMemoChange, chatCount, backgroundReady, answeredCount }) {
   const len = (story || "").trim().length;
   const ok = len >= CRUSH_STORY_MIN_LEN;
   const issueLen = (memo || "").trim().length;
@@ -672,13 +678,60 @@ function StoryStep({ story, onStoryChange, memo, onMemoChange, chatCount, backgr
 
   return (
     <div>
-      <StepTitle sub="캡처에 안 보이는 맥락이라 결과를 크게 좌우해요.">
+      <StepTitle sub="어떻게 하고 싶은지까지 골라야 전략이 딱 맞아요.">
         마지막으로
         <br />
-        두 가지만 적어주세요
+        세 가지만 알려줘요
       </StepTitle>
 
       <div className="flex flex-col gap-3">
+        <div className="v2-card p-4">
+          <p className="text-[14px] font-bold" style={{ color: TEXT }}>
+            이 관계, 너는 어떻게 하고 싶어?
+            <span className="ml-1.5 text-[12px] font-medium" style={{ color: "var(--v2-pill-text)" }}>1택</span>
+          </p>
+          <p className="text-[12px] mt-0.5" style={{ color: MUTED }}>
+            고른 방향에 맞춰 리포트 전략이 달라져요
+          </p>
+          <div className="mt-3 flex flex-col gap-2" role="group" aria-label="원하는 관계 방향">
+            {CRUSH_RELATIONSHIP_GOALS.map((opt) => {
+              const active = goal === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => onGoalChange(opt.value)}
+                  aria-pressed={active}
+                  className="min-h-[58px] rounded-[20px] px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99]"
+                  style={{
+                    background: active ? "#FEE500" : "#FFFFFF",
+                    border: active ? "1px solid transparent" : "1px solid var(--mbti-warm-border)",
+                    boxShadow: active ? "0 6px 16px rgba(240,200,0,0.25)" : "none",
+                    color: TEXT,
+                  }}
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[15.5px] leading-snug" style={{ fontWeight: active ? 800 : 600 }}>
+                      {opt.label}
+                    </span>
+                    <span className="block text-[12px] mt-0.5" style={{ color: active ? "rgba(58,42,28,0.72)" : MUTED }}>
+                      {opt.hint}
+                    </span>
+                  </span>
+                  {active ? (
+                    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
+                      <circle cx="12" cy="12" r="11" fill="#3A2A1C" />
+                      <path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FEE500" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  ) : (
+                    <span className="w-5 h-5 rounded-full shrink-0" style={{ border: "2px solid var(--v2-line)" }} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="v2-card p-4">
           <label htmlFor="v2-story" className="block text-[14px] font-bold" style={{ color: TEXT }}>
             {CRUSH_STORY_LABEL}
@@ -735,6 +788,7 @@ function StoryStep({ story, onStoryChange, memo, onMemoChange, chatCount, backgr
         </div>
 
         <div className="flex flex-wrap justify-center gap-1.5">
+          <CheckChip ok={Boolean(goal)}>관계 방향</CheckChip>
           <CheckChip ok={chatCount >= MIN_CHAT_IMAGES}>캡처 {chatCount}장</CheckChip>
           <CheckChip ok={backgroundReady}>배경 정보</CheckChip>
           <CheckChip ok={answeredCount === CRUSH_QUESTIONS.length}>질문 {answeredCount}/{CRUSH_QUESTIONS.length}</CheckChip>

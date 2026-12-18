@@ -23,6 +23,7 @@ import {
   sanitizeCrushAnswers,
   sanitizeCrushStory,
   sanitizeCrushExtra,
+  sanitizeCrushRelationshipGoal,
 } from "@/lib/crush-answers";
 import { evaluateCrushSignals } from "@/lib/crush-rulebook";
 import { computeReportQuality } from "@/lib/some-signals";
@@ -73,6 +74,7 @@ export async function POST(request) {
       background: rawBackground,
       behaviorCheck: rawBehaviorCheck,
       story: rawStory,
+      relationshipGoal: rawRelationshipGoal,
       testMode: rawTestMode,
     } = body;
 
@@ -157,6 +159,9 @@ export async function POST(request) {
     /** [C-2] 선택 주관식(상대 상황·가장 궁금한 것) — 무료·유료 공통 */
     const extra = sanitizeCrushExtra(memo);
 
+    /** [D] 원하는 관계 방향 — 4지선다(사귀고 싶어/어장이면 정리/속마음만/설렘 유지). 없으면 기본값 */
+    const relationshipGoal = sanitizeCrushRelationshipGoal(rawRelationshipGoal);
+
     /** 코드 룰북 선계산 — 8문항·관계 보정·모순 플래그·온도 상한을 여기서 확정한다 */
     const evaluation = evaluateCrushSignals({
       background,
@@ -169,6 +174,7 @@ export async function POST(request) {
       answers,
       story: story.text,
       extra,
+      relationshipGoal,
       evaluation,
     };
 
@@ -329,6 +335,7 @@ export async function POST(request) {
       data: {
         analysisId,
         ...result,
+        relationshipGoal,
         emoji: meta.emoji,
         title: meta.title,
         color: meta.color,

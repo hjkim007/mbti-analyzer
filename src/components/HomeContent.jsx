@@ -95,6 +95,11 @@ export default function HomeContent() {
       color: result.color || "#FEE500",
       /** 썸 코어: 호감 온도·지표·판정·속마음·멘트·타이밍 */
       ...normalizeCrushCore(result),
+      /** [D] 사용자가 고른 원하는 관계 방향 (표시용) */
+      relationshipGoal:
+        typeof result.relationshipGoal === "string"
+          ? result.relationshipGoal
+          : null,
       confidence,
       confidenceDisplay: softenOverallConfidenceForDisplay(confidence),
       confidenceLevel: result.confidenceLevel || "LOW",
@@ -441,6 +446,8 @@ export default function HomeContent() {
               onAnswer={analysis.setCheckAnswer}
               story={analysis.story}
               onStoryChange={analysis.setStory}
+              relationshipGoal={analysis.relationshipGoal}
+              onRelationshipGoalChange={analysis.setRelationshipGoal}
               memo={analysis.memo}
               onMemoChange={analysis.setMemo}
               onAddImages={analysis.addImages}

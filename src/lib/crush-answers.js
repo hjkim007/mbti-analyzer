@@ -9,6 +9,8 @@ import {
   CRUSH_STORY_MIN_LEN,
   CRUSH_STORY_MAX_LEN,
   CRUSH_RECENT_ISSUES_MAX_LEN,
+  CRUSH_RELATIONSHIP_GOAL_MAP,
+  CRUSH_RELATIONSHIP_GOAL_DEFAULT,
 } from "@/constants/crush-scan";
 
 const RELATION_VALUES = new Set(CRUSH_RELATION_TYPES.map((r) => r.value));
@@ -109,6 +111,15 @@ export function sanitizeCrushStory(raw) {
  */
 export function sanitizeCrushExtra(raw) {
   return fewLines(raw, 4, CRUSH_RECENT_ISSUES_MAX_LEN);
+}
+
+/**
+ * [D] 원하는 관계 방향 — 4지선다 중 하나. 비어 있거나 잘못된 값이면 기본값('date' 사귀고 싶어)으로.
+ * 선택 항목이 없어도 분석은 막지 않는다.
+ */
+export function sanitizeCrushRelationshipGoal(raw) {
+  const v = typeof raw === "string" ? raw.trim() : "";
+  return CRUSH_RELATIONSHIP_GOAL_MAP[v] ? v : CRUSH_RELATIONSHIP_GOAL_DEFAULT;
 }
 
 /** 화면 표시용: 주관식 1~3줄 유지(줄바꿈 보존) */

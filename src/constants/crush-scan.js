@@ -187,6 +187,25 @@ export const CRUSH_RECENT_ISSUES_MAX_LEN = 300;
 /** 하위 호환 — [C-2] 길이 상한 */
 export const CRUSH_EXTRA_MAX_LEN = CRUSH_RECENT_ISSUES_MAX_LEN;
 
+/**
+ * [D] 원하는 관계 방향 — 4/4 '그 순간' 화면 상단 1탭 4지선다.
+ * 고른 방향에 맞춰 유료 리포트 ②(행동 전략)와 마무리 한 줄 결론의 방향이 달라진다.
+ * value는 API payload(`relationshipGoal`)·프롬프트([D] 블록)와 공유하는 고정 값.
+ */
+export const CRUSH_RELATIONSHIP_GOALS = [
+  { value: "date", label: "사귀고 싶어", hint: "연인으로 발전 · 공략 모드" },
+  { value: "cut", label: "어장이면 정리하고 싶어", hint: "진심 판별 · 미련 없이 손절 모드" },
+  { value: "observe", label: "일단 속마음만 알고 싶어", hint: "섣불리 움직이지 않고 관망·해석 모드" },
+  { value: "keep", label: "설렘·좋은 사이만 유지하고 싶어", hint: "선 넘지 않고 기분 좋은 텐션 유지 모드" },
+];
+
+/** 미선택·잘못된 값일 때 쓰는 기본 방향 (첫 번째 선택지) */
+export const CRUSH_RELATIONSHIP_GOAL_DEFAULT = "date";
+
+export const CRUSH_RELATIONSHIP_GOAL_MAP = Object.fromEntries(
+  CRUSH_RELATIONSHIP_GOALS.map((g) => [g.value, g]),
+);
+
 export const CRUSH_RELATION_LABEL_MAP = Object.fromEntries(
   CRUSH_RELATION_TYPES.map((r) => [r.value, r.label]),
 );

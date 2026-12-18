@@ -25,6 +25,7 @@ import {
 import FreeResultLocked from "./FreeResultLocked";
 import PremiumValueStack from "./PremiumValueStack";
 import ShareCard from "./ShareCard";
+import { CRUSH_RELATIONSHIP_GOAL_MAP } from "@/constants/crush-scan";
 
 const AXIS_ORDER = ["EI", "SN", "TF", "JP"];
 const AXIS_LABELS = {
@@ -1820,27 +1821,55 @@ export default function ResultScreen({
         </div>
       )}
 
-      {/* 입력 메모 */}
-      {hasMemo && memo && (
-        <GlassCard animate delay={2} className="mb-4">
-          <h3 className="font-extrabold text-gray-900 mb-3 flex items-center gap-2">
-            <span
-              className="w-7 h-7 rounded-xl flex items-center justify-center text-sm"
-              style={{ background: "#FEE500" }}
-            >
-              ✏️
-            </span>
-            입력하신 정보
-          </h3>
-          <div className="bg-white/40 rounded-2xl p-3">
-            <ReadableBlock
-              text={memo}
-              compact
-              className="text-sm text-gray-600 read-body-p--scan"
-            />
-          </div>
-        </GlassCard>
-      )}
+      {/* 입력하신 정보 — 원하는 관계 방향 [D] + 입력 메모 */}
+      {(() => {
+        const goalInfo = CRUSH_RELATIONSHIP_GOAL_MAP[result.relationshipGoal];
+        const showMemo = Boolean(hasMemo && memo);
+        if (!goalInfo && !showMemo) return null;
+        return (
+          <GlassCard animate delay={2} className="mb-4">
+            <h3 className="font-extrabold text-gray-900 mb-3 flex items-center gap-2">
+              <span
+                className="w-7 h-7 rounded-xl flex items-center justify-center text-sm"
+                style={{ background: "#FEE500" }}
+              >
+                ✏️
+              </span>
+              입력하신 정보
+            </h3>
+            <div className="bg-white/40 rounded-2xl p-3 space-y-2.5">
+              {goalInfo && (
+                <div>
+                  <p className="text-[11px] font-bold" style={{ color: "#8a6a2f" }}>
+                    원하는 관계 방향
+                  </p>
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="inline-flex items-center rounded-full px-2.5 py-1 text-[13px] font-extrabold"
+                      style={{ background: "#FEE500", color: "#3A2A1C" }}
+                    >
+                      {goalInfo.label}
+                    </span>
+                    <span className="text-[12px] font-medium text-gray-500">
+                      {goalInfo.hint}
+                    </span>
+                  </p>
+                </div>
+              )}
+              {goalInfo && showMemo && (
+                <div className="h-px" style={{ background: "rgba(232,120,10,0.18)" }} />
+              )}
+              {showMemo && (
+                <ReadableBlock
+                  text={memo}
+                  compact
+                  className="text-sm text-gray-600 read-body-p--scan"
+                />
+              )}
+            </div>
+          </GlassCard>
+        );
+      })()}
 
       {/* 주요 말투 특징 — 관찰 목록과 겹치면 생략 */}
       {traits &&

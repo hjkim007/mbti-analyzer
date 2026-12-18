@@ -2,6 +2,10 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { COMPACT_SKILL_PROMPT } from "@/lib/prompts/skill-compact";
 import { ANALYSIS_MODE } from "./analysis-tier";
+import {
+  CRUSH_RELATIONSHIP_GOAL_MAP,
+  CRUSH_RELATIONSHIP_GOAL_DEFAULT,
+} from "@/constants/crush-scan";
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 
@@ -108,6 +112,44 @@ function getCompactSkillPrompt() {
     cachedCompactSkillPrompt = COMPACT_SKILL_PROMPT.trim() || INLINE_SKILL_FALLBACK;
   }
   return cachedCompactSkillPrompt;
+}
+
+/**
+ * [D] 원하는 관계 방향 — 값별 전략 지침(프롬프트 주입용).
+ * 라벨·모드는 constants/crush-scan.js의 CRUSH_RELATIONSHIP_GOALS와 같은 값이다.
+ */
+const RELATIONSHIP_GOAL_GUIDES = {
+  date: {
+    directive:
+      "팩트폭격(호감 가능성·거리두기 진단)은 냉정하게 유지하되, 그 현실 위에서 주도권을 회복하고 연인 발전 가능성을 테스트·공략하는 전략. position=관계를 한 단계 진전시킬 수 있는 유리한 자리 / actions(2~3개)에는 수비만 넣지 말고, 좋아하는 접점으로 가벼운 대화 이어가기·자연스러운 만남이나 약속 제안·칭찬과 고마움 표현·텐션 올리기 같은 '공략 행동'을 최소 1개 넣는다 / neverDoList=확신 요구·고백 강요·매달리기. 단, 어장·거리두기 증거가 뚜렷하면 희망고문 없이 먼저 짚고 '그래도 공략한다면' 조건부 전략으로. oneLineConclusion도 연인 발전 가능성을 테스트·공략하는 방향으로.",
+  },
+  cut: {
+    directive:
+      "희망고문 없이 어장·회피 증거를 확실히 짚고, 상처 덜 받고 깔끔하게 확인 사살(진심 테스트)한 뒤 기준 미달이면 미련 없이 손절하는 기준과 행동을 제시하는 전략. position=내가 기준을 들고 판정하는 자리 / actions=진심을 확인하는 테스트와 합격·불합격 기준, 기준 미달 시 손절 행동(연락·기대 정리) / oneLineConclusion=네 기준으로 확인하고 미련 없이 정리하는 방향. 단, 증거가 진심 쪽이면 그 사실도 솔직히 말하고 어장이 아님을 확정하는 기준을 준다.",
+  },
+  observe: {
+    directive:
+      "섣불리 움직이지 않고 상대 패턴을 안전하게 더 관찰·해석하는 전략. position=움직이지 않고 관찰하는 자리 / actions=지켜볼 관찰 포인트와 기록·비교 기준 / neverDoList=먼저 고백·약속 조르기·확신 요구. 상대의 어떤 신호가 나타나면 어떻게 판단할지 해석 기준을 준다.",
+  },
+  keep: {
+    directive:
+      "선 넘지 않으면서 일·모임·일상 속 좋은 텐션과 자존감을 지키는 거리 조절 전략. position=선을 지키며 호감 텐션을 누리는 거리 / actions=가벼운 리액션·일상 접점 유지 / neverDoList=관계 정의 요구·질투·과한 연락·고백. 설렘은 챙기되 관계를 정의하려는 압박은 걸지 않는다.",
+  },
+};
+
+/** [D] 원하는 관계 방향 값 → { key, label, hint, directive } (없거나 잘못되면 기본값) */
+function describeRelationshipGoal(raw) {
+  const key =
+    typeof raw === "string" && RELATIONSHIP_GOAL_GUIDES[raw]
+      ? raw
+      : CRUSH_RELATIONSHIP_GOAL_DEFAULT;
+  const meta = CRUSH_RELATIONSHIP_GOAL_MAP[key] || {};
+  return {
+    key,
+    label: meta.label || key,
+    hint: meta.hint || "",
+    directive: RELATIONSHIP_GOAL_GUIDES[key].directive,
+  };
 }
 
 /**
@@ -224,8 +266,16 @@ function buildPremiumSystemPrompt() {
 - 정확히 1개 또는 2개. 가장 치명적인 것부터. alternative(대신할 행동)는 반드시 넣는다.
 - 관계 유형·관계의 벽(직장/모임/이별 직후)에 맞춰 공개·압박·확신 요구·고백 등이 해당되면 우선.
 
+### [방향 일치 — 필수] 사용자가 고른 '원하는 관계 방향' ([D])
+사용자 메시지의 [D] 원하는 관계 방향이 이 리포트 전략의 기준이다. 판정(호감·어장·거리두기)과 ① 속마음 해부는 사실 그대로 냉정하게 쓰되, **② 그래서 난 어떡해(actionGuide·tasteAndLandmines·neverDoList)와 마무리 oneLineConclusion은 고른 방향에 100% 맞춰 설계한다.** 다른 방향의 조언을 섞으면 실패다. ([D]가 비어 있으면 '사귀고 싶어'로 본다.)
+- **사귀고 싶어 (연인으로 발전 · 공략 모드)**: 팩트폭격(가능성·거리두기 진단)은 냉정하게 유지하되, 그 현실 위에서 주도권을 회복해 연인 발전 가능성을 테스트·공략하는 전략을 짠다. (position: 관계를 한 단계 진전시킬 수 있는 유리한 자리 / actions: '가만히 있어' 같은 수비만 넣지 말고 좋아하는 접점으로 가벼운 대화 이어가기·자연스러운 만남이나 약속 제안·칭찬과 고마움 표현·텐션 올리기 같은 공략 행동을 최소 1개 / neverDoList: 확신 요구·고백 강요·매달리기) 단, 어장·거리두기 증거가 뚜렷하면 희망고문 없이 먼저 짚고 "그래도 공략한다면" 조건부 전략으로.
+- **어장이면 정리하고 싶어 (진심 판별 · 미련 없이 손절 모드)**: 희망고문 없이 어장·회피 증거를 확실히 짚고, 상처 덜 받고 깔끔하게 확인 사살(진심 테스트)한 뒤 기준 미달이면 미련 없이 손절하는 기준과 행동을 제시한다. (position: 내가 기준을 들고 판정하는 자리 / actions: 진심을 확인하는 테스트와 합격·불합격 기준, 기준 미달 시 손절 행동(연락·기대 정리) / oneLineConclusion: 네 기준으로 확인하고 미련 없이 정리하는 방향) 단, 증거가 진심 쪽이면 그 사실도 솔직히 말하고 어장이 아님을 확정하는 기준을 준다.
+- **일단 속마음만 알고 싶어 (관망·해석 모드)**: 무리한 액션 없이 상대 패턴을 안전하게 더 관찰하고 해석하는 기준을 제시한다. (position: 움직이지 않고 관찰하는 자리 / actions: 지켜볼 관찰 포인트·기록 기준 / neverDoList: 먼저 고백·약속 조르기·확신 요구)
+- **설렘·좋은 사이만 유지하고 싶어 (좋은 텐션 유지 모드)**: 선 넘지 않으면서 일·모임·일상 속 좋은 텐션과 자존감을 지키는 거리 조절 전략을 제시한다. (position: 선을 지키며 호감 텐션을 누리는 거리 / actions: 가벼운 리액션·일상 접점 유지 / neverDoList: 관계 정의 요구·질투·과한 연락·고백)
+- 방향이 달라도 톤 원칙(상대 화법 중심 팩폭·주도권 회복·내 편 구어체)은 그대로다. '어장이면 정리' 방향도 결론은 체념·패배가 아니라 "내 기준으로 판정하고 내가 정리한다"는 결정권 회복으로 닫는다.
+
 ### 마무리 — oneLineConclusion
-- 25~40자. MBTI 용어·퍼센트 없이. 캡처해서 친구에게 그대로 보내고 싶은 한 줄. 주어는 '너의 결함'이 아니라 상대의 화법·패턴에 두고, 네가 주도권을 되찾는 방향으로 끝낸다. (마무리 카드에 크게 들어간다 — ①·②를 한 줄로 다시 닫아 준다.)
+- 25~40자. MBTI 용어·퍼센트 없이. 캡처해서 친구에게 그대로 보내고 싶은 한 줄. 주어는 '너의 결함'이 아니라 상대의 화법·패턴에 두고, 네가 주도권을 되찾는 방향으로 끝낸다. **내용은 [D] 원하는 관계 방향에 맞춰 닫는다** (사귀고 싶어=주도권을 쥐고 가능성·공략 / 어장이면 정리=기준을 들고 확인·손절 / 속마음만=서두르지 말고 지켜보기 / 설렘 유지=선 지키며 텐션·자존감). (마무리 카드에 크게 들어간다 — ①·②를 한 줄로 다시 닫아 준다.)
 
 ## 4단계 — 보조 (짧게)
 - candidateTypes 2~3개(type, rank, confidence, reason 2~3문장 — 이 말투·반응 속도에서 왜 이 성향이 보이는지 구체적 근거).
@@ -261,6 +311,7 @@ function buildPremiumSystemPrompt() {
 8. 딱딱한 해라체·보고서체·명사형 종결("~기 때문이다", "~를 형성함", "~할 차례다", "~해야 한다", "~하는 것이다", "~된다", "~로 관찰됩니다", "~하기")이 하나도 없나? 친구가 말하듯 "~거든", "~인 거야", "~해 보자", "~하지 마", "~쪽이 훨씬 나아"로 끝났나? (큰따옴표 안 캡처 대사 원문·timing·tags 같은 라벨은 예외)
 9. 결론 카드가 호감 온도 + 판정 한 줄(headline) + 핵심 근거(evidence 2~3개)로 간결한가? verdict.oneLine처럼 같은 말을 반복하는 필드를 만들지 않았나?
 10. ①엔 '겉으로 하는 말(surface) vs 진짜 속마음(truth)'이 대사 인용과 함께 있고, 여지·회피 패턴과 호칭 비대칭이 목록이 아니라 문장 안에 자연스럽게 녹아 있나? ②엔 지금 유리한 포지션(position) → 당장 할 추천 행동(actions) → 상대에게 먹히는 공략 포인트(likes) → 이 사람이 제일 싫어하는 지뢰(dislikes) → 절대 밟으면 안 되는 지뢰(neverDoList.action)와 대신할 행동(alternative)이 다 들어갔나?
+11. [D] 원하는 관계 방향에 맞춰 ②(actionGuide·tasteAndLandmines·neverDoList)와 oneLineConclusion이 한 방향으로 설계됐나? (사귀고 싶어=주도권 회복·공략 / 어장이면 정리=확인 사살·손절 / 속마음만=관찰·해석 / 설렘 유지=선 지키기·텐션) 다른 방향의 조언이 섞였으면 다시 쓴다.
 
 ## 판단 보조 (축별 단서 — 유형 설명이 아니라 이 대화에서 찾을 신호)
 ${skill}`;
@@ -305,6 +356,7 @@ function buildFreeSystemPrompt() {
 - temperatureReason: 2~3문장. "0.5×행동" 같은 계산 수식어나 코드값은 절대 쓰지 말고, 캡처에서 실제로 나온 상대의 말투/표현을 큰따옴표로 1개 이상 인용하면서 사용자가 체크한 현실 행동(만남·선톡·약속)과 연결해 "왜 이 온도인지" 연애 잘 아는 친한 언니/친구처럼 콕 집어 설명한다.
 - oneLineConclusion: 30~60자 팩폭 한 줄. MBTI 용어·퍼센트 금지. 뻔한 위로("원래 무뚝뚝한 편이에요") 금지. **8문항 모순 플래그 또는 '카톡 말투 vs 현실 행동' 모순 중 하나를 반드시 근거로 찔러라.** 이 사람의 카톡 습관과 행동 사이의 모순·핵심을 가장 아프고 정확하게 찌르는 한 줄. 단, 주어를 '너의 결함·실수'로 돌리지 말고 상대의 화법·거리두기 패턴을 찌르며, 마지막은 네가 주도권을 되찾는 방향으로 남긴다. (예: "다정한 톡으로 붙잡아 두면서 약속은 미루는 상대 화법에 휘둘리지 말고, 이제 네 기준으로 판을 다시 짚어 봐")
   · **유료 actionGuide와 정면 충돌하는 구체 행동 지시는 금지.** "먼저 날짜를 던져봐", "먼저 연락해 봐", "약속 잡아 봐", "고백해 봐", "밀어붙여 봐"처럼 특정 행동을 지시하지 않는다. 그건 유료 '실전 행동 가이드'의 몫이고, 유료에서 "먼저 약속은 조르지 마"라고 할 수 있어 방향이 정면으로 엇갈린다. 무료 한 줄은 "상대 화법에 휘둘리지 말고 네 기준을 세워 봐 / 판을 다시 짚어 봐 / 조급해하지 말고 네 페이스로 가 봐" 같은 태도·관점 회복 수준에서 끝낸다.
+  · **[D] 원하는 관계 방향([D] 블록)과 어긋나는 낙관·희망고문이나 반대 방향의 단정은 쓰지 않는다.** (예: '어장이면 정리'인데 '분명 널 좋아해'처럼 희망고문 / '사귀고 싶어'인데 '지금 바로 손절해'라고 단정) 방향은 [D]에 맞추되 구체 행동 지시는 여전히 금지다.
 - hookQuote: 사용자가 유료를 결제할지 고민하게 만드는 '결정적 한마디' 미끼.
   { "quote": 캡처에 실제로 있던 상대(또는 대화)의 대사 그대로 5~30자, "why": "이 한마디가 왜 모순인지 1문장 — 겉으로 보이는 태도와 실제 행동(8문항·플래그)이 어긋나는 지점. 판정은 금지" }
   · 캡처에서 가장 '어? 왜 저래?' 싶은 실제 문장을 골라라. 캡처에 없는 문장을 지어내면 실패.
@@ -375,6 +427,14 @@ function buildCrushUserBlocks({ targetName, images, crush, memo }) {
       ? `\n\n## 참고 메모 (사용자가 덧붙인 설명)\n${memoText}`
       : "";
 
+  /** [D] 원하는 관계 방향 — 고른 방향에 맞춰 ②(행동 전략)·마무리 결론을 설계한다 */
+  const goal = describeRelationshipGoal(crush?.relationshipGoal);
+  const goalBlock =
+    `## [D] 사용자가 고른 원하는 관계 방향 (이 리포트 전략의 기준)\n` +
+    `- 원하는 관계 방향: ${goal.label} (${goal.hint})\n` +
+    `- 전략 지침: ${goal.directive}\n` +
+    `- ② 그래서 난 어떡해(actionGuide·tasteAndLandmines·neverDoList)와 마무리 한 줄 결론(oneLineConclusion)은 이 방향에 100% 맞춰 설계하고, 다른 방향의 조언을 섞지 않는다.\n\n`;
+
   return (
     `## 분석 대상: ${targetName || "미지정"}\n` +
     `첨부: ${describeImageSet(images)}.\n` +
@@ -382,6 +442,7 @@ function buildCrushUserBlocks({ targetName, images, crush, memo }) {
     `먼저 1단계 지표(선톡·질문·답장 텀·이모지·호칭·여지/회피)를 세세요.\n\n` +
     `## [A] 기본 배경 (사용자가 직접 고른 값)\n${backgroundLines}\n\n` +
     (evaluation?.promptBlock ? `${evaluation.promptBlock}\n` : "") +
+    goalBlock +
     storyBlock +
     memoBlock
   );
@@ -453,7 +514,7 @@ function buildPremiumUserParts({ targetName, memo, images, crush }) {
     ]
   },
   "actionGuide": {
-    "position": "지금 나에게 가장 유리한 포지션 1~2문장 — 패배·체념이 아니라 내가 주도권·결정권을 되찾는 포지션(예: 앞으로 2주간 먼저 움직이지 말고 상대 반응을 지켜보는 포지션이야)",
+    "position": "지금 나에게 가장 유리한 포지션 1~2문장 — 패배·체념이 아니라 [D] 원하는 관계 방향에 맞춰 내가 주도권·결정권을 되찾는 포지션(사귀고 싶어=관계를 진전시킬 유리한 자리 / 어장이면 정리=내 기준을 들고 판정하는 자리 / 속마음만=움직이지 않고 관찰하는 자리 / 설렘 유지=선을 지키며 텐션을 누리는 거리)",
     "tempo": "연락 템포 구체 지침 (언제·몇 번·길이) — '~하지 마/~해 봐' 구어체로 끝내기",
     "actions": [
       { "timing": "D+0~1", "do": "구체적으로 할 행동 1문장 (~하지 마/~해 봐 구어체로 끝내기)", "why": "왜 유리한지 근거 1문장 (캡처·지표)" },
@@ -463,12 +524,13 @@ function buildPremiumUserParts({ targetName, memo, images, crush }) {
   "neverDoList": [
     { "action": "절대 밟으면 안 되는 지뢰 — 지금 하면 바로 식는 행동", "why": "하면 바로 식는 이유 1~2문장 (근거)", "alternative": "대신 할 행동 1문장 (~해 봐/~하지 마 구어체로 끝내기)" }
   ],
-  "oneLineConclusion": "마무리 한 줄 결론 25~40자 — 캡처해서 친구에게 보내고 싶은 한 줄. MBTI 용어·퍼센트 금지. 해라체 금지, 친구한테 말하듯 구어체로 끝낸다.",
+  "oneLineConclusion": "마무리 한 줄 결론 25~40자 — [D] 원하는 관계 방향에 맞춰 캡처해서 친구에게 보내고 싶은 한 줄로 닫는다. MBTI 용어·퍼센트 금지. 해라체 금지, 친구한테 말하듯 구어체로 끝낸다.",
   "tags": ["#태그1", "#태그2"]
 }
 
 규칙(3단 스토리): verdict(evidence 2~3개) · contradictionReveal(evidenceQuotes 2개 이상·truthLines 정확히 3개) · tasteAndLandmines(likes 2·dislikes 1~2) · actionGuide(actions 2~3) · neverDoList(정확히 1~2개) · oneLineConclusion을 비우면 실패. **verdict.oneLine은 만들지 않는다.**
 **3단 스토리 흐름: 결론(verdict)은 호감 온도 + 판정 한 줄(headline) + 핵심 근거(evidence)만 짧게 → ①(contradictionReveal)은 '겉으로 하는 말(surface) vs 진짜 속마음(truth)' → ②(actionGuide + tasteAndLandmines + neverDoList)는 '지금 유리한 포지션 → 당장 할 추천 행동 → 상대에게 먹히는 공략 포인트 → 절대 밟으면 안 되는 지뢰(이 사람이 제일 싫어하는 지뢰 + 대신할 행동)' → 마무리(oneLineConclusion). 같은 말을 결론·①·②에서 반복하지 않는다.**
+**[D] 방향 일치: ②(actionGuide·tasteAndLandmines·neverDoList)와 oneLineConclusion은 사용자가 고른 [D] 원하는 관계 방향에 100% 맞춘다. 다른 방향의 조언(예: '사귀고 싶어'인데 손절만 말하거나, '어장이면 정리'인데 사귀자고 밀어붙이기, '속마음만'인데 고백 권하기)을 섞으면 실패.**
 **①의 truth·truthLines에는 여지(openness)·회피(avoidance) 패턴과 호칭 비대칭을 목록 나열이 아니라 문장 안에 자연스럽게 녹인다. tasteAndLandmines는 독립 '취향' 섹션이 아니라 ② 안의 '먹히는 공략 포인트(likes)'와 '이 사람이 제일 싫어하는 지뢰(dislikes)'다.**
 **내부 표기 금지: [C-1]·[C-2]·[FLAG: ...] 같은 내부 질문 코드·번호를 JSON 문자열 값 어디에도 쓰지 않는다. "네가 적은 그 순간", "네가 적은 추가 상황"처럼 자연스럽게 풀어 쓴다.**
 **톤: 주어를 '너의 결함·실수'로 돌리지 말고 상대의 화법·거리두기 패턴·유리한 위치 선점 전략을 근거로 해부하고, actionGuide.position과 마지막 결론은 패배·체념이 아니라 네가 주도권·결정권을 되찾는 선택으로 닫는다. 같은 리포트 안의 oneLineConclusion도 actionGuide 방향과 모순되지 않게 쓴다.**
@@ -493,6 +555,7 @@ function buildFreeUserParts({ targetName, images, crush }) {
       `\n\n## 이 결과의 범위\n` +
       `무료 맛보기: **온도 · 추정 MBTI · 팩폭 한 줄 · 센 숫자 · 그 상황/고민 한 줄 · hookQuote(미끼 한마디)**까지만 만든다.\n` +
       `판정(호감/어장)·속마음 해부·취향/지뢰·행동 가이드·타이밍은 쓰지 않는다(유료 항목).\n` +
+      `한 줄·hookQuote는 [D] 원하는 관계 방향과 어긋나지 않게 방향만 맞춘다(구체 행동 지시는 금지).\n` +
       `가중치: 현실 행동 50% · 카톡 지표 35% · MBTI·주관식 보정 15%.`,
   });
 
@@ -867,7 +930,7 @@ async function callGeminiPremium({ targetName, memo, images, crush }) {
  * @param {string} [opts.memo] 선택 주관식(상대 상황·궁금한 것)
  * @param {Array} opts.images
  * @param {string} [opts.mode]
- * @param {{ background: object, answers: object, story: string, extra: string, evaluation: object }} opts.crush
+ * @param {{ background: object, answers: object, story: string, extra: string, relationshipGoal?: string, evaluation: object }} opts.crush
  *        code 룰북(evaluateCrushSignals) 결과를 통째로 넘긴다 — 프롬프트가 확정값을 그대로 읽는다.
  */
 export async function callGemini({
