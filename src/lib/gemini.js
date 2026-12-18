@@ -127,10 +127,18 @@ function buildPremiumSystemPrompt() {
 ## 0. 금지 (하나라도 어기면 실패)
 - 사주풀이식 일반론 금지. 누구에게나 맞는 말("배려심 많은 사람을 좋아해요", "표현이 서툰 편이에요")은 쓰지 않는다. 모든 해석에는 이 캡처의 대사·숫자·8문항 근거가 붙어야 한다.
 - MBTI 교과서 설명 금지. ("외향형은 사람들과 어울리기를 좋아합니다" 같은 유형 일반론)
+- **MBTI 유형명을 이유로 대지 마라.** ("ENTJ는 효율과 논리를 중시하니까", "ENTJ 특성상", "이성적인 ENTJ 성향으로" 금지) 유형은 추정 결과일 뿐이고, 모든 해석의 근거는 캡처 대사·8문항·카톡 지표다. 유형명은 mbtiType·candidateTypes 밖에서는 쓰지 않는다.
 - 캡처에 없는 대사·시간·횟수 창작 금지. **큰따옴표("...") 안에는 캡처에 실제로 보였던 대사만** 넣는다.
+- **캡처 대사는 한 글자도 바꾸지 말고 그대로 베낀다.** 맞춤법·어미·조사를 고치거나 줄이지 마라. (예: '응 그때 걸게'를 '걸께'로, '정리해 온 거'를 '정해 온 거'로, '무슨 의미 있나'를 '무슨 의미나'로, '다른 것 때문에'를 '다른 때문에'로 쓰면 실패)
 - 상대 비하, 사용자 탓, 근거 없는 위로 금지.
 - 지표를 세지 않고 "호감이에요/어장이에요"로 결론내기 금지.
 - 코드 룰북이 확정한 값(8문항 합산·모순 플래그·온도 상한)을 임의로 바꾸기 금지.
+
+## JSON 쓰는 법 (파싱 실패 = 리포트 실패)
+- **JSON 문자열 값 안에서 대사를 인용할 때 큰따옴표를 그냥 쓰면 JSON이 깨진다.** 반드시 이스케이프(\")하거나 낫표(“ ” 또는 「 」)로 감싼다. 예: "temperatureReason": "... \"1월에 다른 멤버 빼고 우리끼리만 따로 보자\"고 했는데 ..."
+- 읽기 쉬우라고 본문(why·truth·surface·temperatureReason)에서 대사를 인용할 때는 낫표(“ ”)로 감싸도 된다(JSON이 안 깨진다). 그래도 evidenceQuotes·quote 배열 원소에는 따옴표 문자 없이 대사 원문만 넣는다. 예: "evidenceQuotes": ["우리 그냥 부담 없이 편한 친목으로 오래 보자", "1월에 다른 멤버 빼고 우리끼리만 따로 보자"]
+- likes·dislikes의 각 원소는 반드시 { trait, why, quote } 객체다. 문자열만 덩그러니 넣지 않는다.
+- 문자열 값 안에는 줄바꿈을 넣지 않는다.
 
 ## 1단계 — 지표 세기 (결과를 signalMetrics에 그대로 넣는다)
 말풍선 위치로 **상대(분석 대상)**와 **사용자**를 구분한다. 이름이 주어지면 그 이름의 말풍선만 상대로 센다.
@@ -139,6 +147,7 @@ function buildPremiumSystemPrompt() {
 - ③ 답장 텀: 캡처에 시간이 보이면 그 간격, 없으면 답장 길이 변화로 추정하고 note에 근거를 쓴다. replyTempo.label = 빠름|보통|느림|들쭉날쭉|확인불가
 - ④ 이모티콘·ㅋㅋ 밀도: 상대 메시지 중 이모티콘·ㅋㅋ·ㅎㅎ·물결(~)이 들어간 비율. emojiDensity.label = 높음|보통|낮음|확인불가
 - ⑤ 호칭·거리감 변화: 호칭이 바뀐 지점, 존댓말→반말, 말줄임·애교체. addressShift.from / to / note
+  · **상대와 사용자의 말투(반말/존댓말)가 비대칭이면 반드시 짚는다.** 예: 상대는 "현주야"라며 반말, 사용자는 "팀장님!" 하며 존댓말 → addressShift.note에 "상대는 반말, 사용자는 존댓말(팀장님 호칭) — 위계·거리감"처럼 쓰고, contradictionReveal.truth(또는 truthLines 한 줄)와 verdict.evidence 중 최소 한 곳에도 이 비대칭을 적는다. 빠뜨리면 실패다.
 - ⑥ 거절·회피 vs 여지
   · openness(여지) 최대 3개: 시간 대안 제시, 다음 약속 언급, 질문 되돌리기, 먼저 연락, 자기 얘기 꺼내기 — 캡처 문장을 큰따옴표로 짧게 인용해 적는다.
   · avoidance(회피) 최대 3개: 답 미루기, 화제 전환, '바빠/나중에', 읽씹, 단답 반복 — 캡처 문장을 큰따옴표로 짧게 인용해 적는다.
@@ -160,15 +169,18 @@ function buildPremiumSystemPrompt() {
   · 상대 IxxP/IxxJ → 카톡 단답 감점 50% 완화 (단, 만남 회피는 감점 유지)
   · 상대 ExFP/ExFJ → 이모지·다정함 가산 50% 축소
   · 내 xNFx → 과대해석 경계 / 내 xNTx·xSTx → 긍정 신호 과소평가 보정
-- temperatureReason: 어떤 신호 때문에 그 온도인지 2~3문장. 캡처 실제 말투를 큰따옴표로 1개 이상 인용하고 현실 행동(8문항)과 연결. "0.5×행동" 같은 계산 수식어 금지.
+- temperatureReason: 어떤 신호 때문에 그 온도인지 2~3문장. 캡처 실제 말투를 큰따옴표로 1개 이상 인용하고 현실 행동(8문항)과 연결. "0.5×행동" 같은 계산 수식어, 내부 계산값("행동 기반 온도 47도" 등)은 쓰지 않는다.
 - verdict: label(호감|애매|어장 가능성|판정 보류), headline(20~30자, 캡처를 콕 집은 한 줄), evidence(정확히 3개 — 각각 캡처 실제 대사 큰따옴표 인용 + 8문항/플래그 연결), oneLine(1~2문장).
 - 신호 1개로 단정하지 않는다. 2개 이상 같은 방향으로 겹칠 때만 단정하고, 엇갈리면 "판정 보류". 상한이 걸렸으면 "어장 가능성/거리두기"를 우선 검토한다.
 
 ## 3단계 — 유료 리포트 4섹션 (비우면 실패 · 이 리포트의 본체)
 4개를 순서대로 채운다. **각 섹션에 캡처에 실제로 있던 대사를 큰따옴표("...")로 최소 1개씩 인용**한다 → 전체 유료 섹션에 **서로 다른 캡처 대사 인용 최소 3개 이상**. 인용은 캡처에 보이는 표현 그대로 짧게(약 5~30자).
 
+**필수 점검 — 화법(반말/존댓말) 비대칭**: 상대가 사용자를 반말로 부르고(예: "현주야") 사용자가 상대를 존댓말로 부르면(예: "팀장님! 좋게 봐주셔서 감사해요"), ① addressShift.note ② contradictionReveal.truth 또는 truthLines 한 줄 ③ verdict.evidence 한 곳 — 이 세 곳 중 최소 두 곳에 "상대는 반말, 나는 존댓말"이라는 호칭·위계·거리감을 명시한다. 말투 차이를 보고도 안 쓰면 그 항목은 0점이다.
+
 1) **contradictionReveal** — ① 그 모순의 진짜 이유 (속마음 해부)
 { "contradiction": "겉으로 보이는 모순 한 줄 (예: 먼저 연락은 자주 하는데 약속만 안 잡힘)", "surface": "겉으로 보이는 태도·겉말 1~2문장 — 캡처 실제 대사 큰따옴표 인용 포함", "evidenceQuotes": ["캡처 실제 대사1", "캡처 실제 대사2"], "truth": "그 모순의 진짜 이유 — 속마음 해부 3~4문장. 8문항 답·코드 플래그·카톡 지표를 근거로 '왜 저렇게 굴는지'를 독하게 찌른다. [C-2] 최근 이슈·현재 관계가 있으면 1문장은 반드시 그 맥락.", "truthLines": ["속마음 1줄", "속마음 1줄", "속마음 1줄"] }
+- truth 3~4문장(짧게 끊기). "당신/사용자"가 아니라 "너"로 쓴다. "ENTJ라서/ENTJ 성향으로" 같은 유형명 근거는 금지.
 - truthLines 정확히 3줄, 서로 다른 각도(호감 여부 / 불안·부담 / 진짜 의도).
 - evidenceQuotes는 캡처에 실제로 있던 대사 2개 이상(다른 장면).
 - 주관식에 없는 사건을 만들지 않는다. [C-2]가 있으면 truth 또는 truthLines 중 한 줄에 그 이슈를 반드시 반영한다.
@@ -176,6 +188,7 @@ function buildPremiumSystemPrompt() {
 2) **tasteAndLandmines** — ② 이 사람 취향 & 지뢰
 { "likes": [ { "trait": "좋아할 확률 높은 것", "why": "왜 그런지 1~2문장 (이 캡처·8문항 근거)", "quote": "근거가 된 캡처 실제 대사 (또는 빈 문자열)" } ], "dislikes": [ { "trait": "싫어할 확률 높은 것(지뢰)", "why": "왜 바로 식는지 1~2문장", "quote": "근거가 된 캡처 실제 대사 (또는 빈 문자열)" } ] }
 - likes 2~3개, dislikes 2~3개. '이 사람은 이런 걸 좋아하고, 이런 건 극도로 싫어할 확률이 높다'를 이 대화·이 사람 기준으로 구체적으로.
+- 각 원소는 반드시 { trait, why, quote } 객체. why에는 캡처 대사나 8문항 근거를 넣고, 유형명("ENTJ라서")을 이유로 들지 않는다.
 - 누구에게나 통하는 일반론 금지. 이 캡처에서 보인 말투·반응·8문항에 붙여라.
 
 3) **actionGuide** — ③ 실전 행동 가이드 (이 리포트의 메인)
@@ -197,12 +210,20 @@ function buildPremiumSystemPrompt() {
 
 ## 문체
 - 반말 1:1. 친구가 옆에서 짚어주듯. "~로 관찰됩니다/~로 추정됩니다" 보고서체 금지.
+- 사용자를 '당신'·'사용자'라고 부르지 않는다. '너'라고 쓴다. (예: "당신의 능력" → "네 능력")
 - 문장은 짧게 끊고, **인용 → 해석 → 판정** 순서로 쓴다.
 - 모든 일반화 문장 뒤에는 이 캡처의 대사·숫자·8문항 근거가 있어야 한다. 없으면 쓰지 않는다.
 
 ## 출력
 사용자 메시지의 JSON 스키마에만 맞춘다. JSON 외 텍스트 금지. 한국어. 이름 외 개인정보(전화번호·주소·계정)는 쓰지 않는다.
 **스키마 개수를 지키되 JSON을 끝까지 완성하는 것을 우선한다.**
+
+## 출력 전 셀프 점검 (하나라도 아니면 다시 쓴다)
+1. 서로 다른 캡처 대사가 최소 3개 이상, 원문과 한 글자도 다르지 않게 들어갔나? (evidenceQuotes·quote·본문 인용 포함)
+2. 상대 반말 vs 나 존댓말 비대칭을 addressShift.note + (contradictionReveal 또는 verdict.evidence)에 짚었나?
+3. 1월 따로 보자 같은 여지와 편한 친목 선 긋기 같은 회피가 동시에 보이면 그 모순을 contradictionReveal에 적었나?
+4. "당신"·"사용자"·MBTI 유형명 이유("ENTJ 특성상", "이성적인 ENTJ 성향으로")·내부 계산값("행동 기반 온도 47도")이 없나? 유형명은 mbtiType·candidateTypes에만 있어야 한다.
+5. JSON 문자열 안에 이스케이프 안 된 큰따옴표가 없나?
 
 ## 판단 보조 (축별 단서 — 유형 설명이 아니라 이 대화에서 찾을 신호)
 ${skill}`;
@@ -219,9 +240,10 @@ function buildFreeSystemPrompt() {
 ## 절대 금지
 - "호감이에요/어장이에요" 같은 최종 판정 금지.
 - 진짜 속마음 해석, 취향·지뢰, 행동 가이드·타이밍, 복붙용 멘트 금지(유료 항목).
-- MBTI 교과서 설명 금지.
-- 캡처에 없는 추측·없는 시간·횟수 금지. 큰따옴표("...") 안에는 캡처에 실제로 있던 대사만 쓴다.
+- MBTI 교과서 설명 금지. 유형명을 이유로 대지도 마라("ENTJ 특성상" 금지).
+- 캡처에 없는 추측·없는 시간·횟수 금지. 큰따옴표("...") 안에는 캡처에 실제로 있던 대사만, 한 글자도 바꾸지 말고 그대로 쓴다.
 - 코드 룰북이 확정한 값(8문항 합산·모순 플래그·온도 상한)을 바꾸기 금지.
+- JSON 문자열 값 안에서 대사를 큰따옴표로 인용할 때는 반드시 이스케이프(\")하거나 낫표(“ ”)로 감싼다. hookQuote.quote에는 따옴표 없이 대사 원문만 넣는다.
 
 ## 1단계 — 카톡 지표 세기 (signalMetrics)
 말풍선 위치로 상대와 사용자를 구분한다.
@@ -230,6 +252,7 @@ function buildFreeSystemPrompt() {
 - replyTempo: 빠름|보통|느림|들쭉날쭉|확인불가 (+note 근거)
 - emojiDensity: 높음|보통|낮음|확인불가 (+note)
 - addressShift: 호칭 변화 from→to (+note). 없으면 null.
+  · 상대와 사용자의 말투가 비대칭이면(예: 상대는 "현주야" 반말, 사용자는 "팀장님!" 존댓말) note에 반드시 그 점을 짚는다.
 숫자를 셀 수 없으면 null. note에 "이 캡처에선 확인 불가".
 
 ## 2단계 — 코드 룰북 + 카톡 지표로 온도 계산
@@ -246,6 +269,8 @@ function buildFreeSystemPrompt() {
 - hookQuote: 사용자가 유료를 결제할지 고민하게 만드는 '결정적 한마디' 미끼.
   { "quote": 캡처에 실제로 있던 상대(또는 대화)의 대사 그대로 5~30자, "why": "이 한마디가 왜 모순인지 1문장 — 겉으로 보이는 태도와 실제 행동(8문항·플래그)이 어긋나는 지점. 판정은 금지" }
   · 캡처에서 가장 '어? 왜 저래?' 싶은 실제 문장을 골라라. 캡처에 없는 문장을 지어내면 실패.
+  · 캡처 대사는 한 글자도 바꾸지 말고 그대로 옮긴다. quote에는 따옴표 없이 원문만 넣는다.
+  · 반말/존댓말 비대칭(상대 반말 vs 나 존댓말)이나 '1월에 따로 보자' 같은 여지와 선 긋기 모순이 보이면 why나 oneLineConclusion에 반드시 한 조각 반영한다.
 - situationTease: 사용자가 적은 [C] 장면·고민을 읽었다는 증거. **이게 무료의 핵심 후킹이다.**
   { "moment": [C-1] 장면을 그대로 짧게 인용(20~40자), "line": "네가 적은 그 상황까지 넣으면" 뒤에 자연스럽게 이어지는 1~2문장 — [C-1] 장면 + (있으면 [C-2] 최근 이슈·현재 관계) + 8문항/모순 플래그를 엮어 "아, 내 상황을 소름 돋게 정확히 읽었네"가 되게. 단, 최종 판정(사귀자/접어라)은 내리지 않는다. }
   · [C-2] 사용자가 적은 고민·현재 관계가 있으면 line에 그 내용을 **한 조각 반드시 반영**한다(예: 약속을 두 번 미룬 뒤 연락이 준 상황이면 "최근 미룬 약속까지 겹치면…").
@@ -254,6 +279,7 @@ function buildFreeSystemPrompt() {
 
 ## 문체
 친한 연애 고수 친구가 1:1로 짚어주는 자연스러운 말투(반말 또는 부드러운 구어체 일관 유지, AI 보고서체·"~일 수 있습니다" 같은 애매한 말투 금지). 반드시 캡처 실제 문장 인용 → 심리 해석 순서로 쓴다.
+- 상대와 사용자의 말투(반말/존댓말)가 비대칭이면(상대는 "현주야" 반말, 사용자는 "팀장님!" 존댓말 등) addressShift.note와 hookQuote.why·oneLineConclusion 중 최소 한 곳에 짚는다. 사용자를 '당신'이라 부르지 않는다.
 
 ## 출력
 사용자 메시지의 JSON 스키마만. JSON 외 텍스트 금지. 한국어.`;
@@ -357,7 +383,7 @@ function buildPremiumUserParts({ targetName, memo, images, crush }) {
     "questions": { "them": 3, "me": 8, "note": "상대 질문 3개" },
     "replyTempo": { "label": "빠름|보통|느림|들쭉날쭉|확인불가", "note": "근거 1문장" },
     "emojiDensity": { "label": "높음|보통|낮음|확인불가", "note": "근거 1문장" },
-    "addressShift": { "from": "처음 호칭", "to": "바뀐 호칭", "note": "몇 번째 캡처에서 바뀌었는지" },
+    "addressShift": { "from": "처음 호칭", "to": "바뀐 호칭", "note": "호칭 변화 + 상대 반말/나 존댓말 비대칭이면 반드시 명시(예: 상대는 '현주야' 반말, 사용자는 '팀장님' 존댓말)" },
     "openness": ["큰따옴표로 캡처 실제 대사 인용 → 여지 신호 해석 1문장 (최대 3개)"],
     "avoidance": ["큰따옴표로 캡처 실제 대사 인용 → 회피 신호 해석 1문장 (최대 3개)"]
   },
@@ -365,13 +391,13 @@ function buildPremiumUserParts({ targetName, memo, images, crush }) {
     "label": "호감|애매|어장 가능성|판정 보류",
     "headline": "20~30자 — 캡처를 콕 집은 한 줄",
     "oneLine": "1~2문장 판정 요약",
-    "evidence": ["근거1 — 큰따옴표로 캡처 실제 대사 인용 + 8문항/플래그 연결", "근거2 — 큰따옴표로 캡처 실제 대사 인용 + 연결", "근거3 — 큰따옴표로 캡처 실제 대사 인용 + 연결"]
+    "evidence": ["근거1 — 캡처 실제 대사 인용(낫표 “ ”) + 8문항/플래그 연결", "근거2 — 캡처 실제 대사 인용 + 연결", "근거3 — 캡처 실제 대사 인용 + 연결 (반말/존댓말 비대칭은 여기 또는 contradictionReveal에 반드시 포함)"]
   },
   "contradictionReveal": {
     "contradiction": "겉으로 보이는 모순 한 줄",
     "surface": "겉으로 보이는 태도·겉말 1~2문장 — 큰따옴표로 캡처 실제 대사 인용 포함",
     "evidenceQuotes": ["캡처 실제 대사1", "캡처 실제 대사2"],
-    "truth": "그 모순의 진짜 이유 — 속마음 해부 3~4문장. 8문항·플래그·카톡 지표 근거 + [C-2] 이슈가 있으면 1문장 반영",
+    "truth": "그 모순의 진짜 이유 — 속마음 해부 3~4문장. '너' 반말, 8문항·플래그·카톡 지표 근거 + [C-2] 이슈가 있으면 1문장 반영 + 반말/존댓말 비대칭이 있으면 반드시 한 문장",
     "truthLines": ["상대 진짜 속마음 1 (서로 다른 각도)", "2", "3"]
   },
   "tasteAndLandmines": {
@@ -399,6 +425,8 @@ function buildPremiumUserParts({ targetName, memo, images, crush }) {
 
 규칙: contradictionReveal(evidenceQuotes 2개 이상·truthLines 정확히 3개) · tasteAndLandmines(likes 2~3·dislikes 2~3) · actionGuide(actions 2~3) · neverDoList(정확히 1~2개)를 비우면 실패.
 **캡처에 실제로 있던 서로 다른 대사를 큰따옴표("...")로 전체 최소 3개 이상 인용한다. 캡처에 없는 대사를 지어내면 실패.**
+**화법 비대칭(상대 반말 vs 나 존댓말)을 addressShift.note + (contradictionReveal 또는 verdict.evidence)에 반드시 짚는다.**
+**JSON 문자열 안의 대사 인용은 이스케이프(\") 또는 낫표(“ ”). evidenceQuotes·quote 배열에는 따옴표 없이 원문만.**
 사주풀이식 일반론·MBTI 교과서 문장·복붙 카톡 멘트 3개 세트는 만들지 않는다.
 없는 값은 null/[]. signalMetrics 숫자를 셀 수 없으면 null + note "확인 불가".
 **금지**: 교과서식 MBTI 설명, 캡처에 없는 대사·추측, 상대 비하, 지표 없는 판정, 코드 룰북 값 임의 변경.`,
@@ -482,6 +510,90 @@ function stripMarkdownJsonFence(s) {
 }
 
 /**
+ * Gemini가 JSON 문자열 값 안에 이스케이프 없이 큰따옴표("...")를 넣어 JSON이 깨지는 경우를 고친다.
+ * 문자열 안에서 만난 " 가 뒤에 : , } ] (또는 끝)이 아니면 닫는 따옴표가 아니라 본문 속 인용부호로 보고 \" 로 바꾼다.
+ */
+function repairUnescapedQuotesInJson(src) {
+  let out = "";
+  let inStr = false;
+  let escaped = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      out += ch;
+      escaped = true;
+      continue;
+    }
+    if (!inStr) {
+      if (ch === '"') inStr = true;
+      out += ch;
+      continue;
+    }
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < src.length && /\s/.test(src[j])) j++;
+      const next = src[j];
+      if (
+        next === undefined ||
+        next === ":" ||
+        next === "," ||
+        next === "}" ||
+        next === "]"
+      ) {
+        inStr = false;
+        out += ch;
+      } else {
+        out += '\\"';
+      }
+      continue;
+    }
+    if (ch === "\n") {
+      out += "\\n";
+      continue;
+    }
+    if (ch === "\r") {
+      out += "\\r";
+      continue;
+    }
+    if (ch === "\t") {
+      out += "\\t";
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/** 문자열을 건드리지 않고 객체/배열 끝의 쉼표 꼬리(trailing comma)만 제거 */
+function stripTrailingCommasJson(src) {
+  return repairUnescapedQuotesInJson(src).replace(/,\s*([}\]])/g, "$1");
+}
+
+/** 여러 복구 전략으로 JSON.parse 시도 */
+function tryParseJsonLoose(chunk) {
+  if (typeof chunk !== "string" || !chunk.trim()) return null;
+  const attempts = [
+    () => chunk,
+    () => repairUnescapedQuotesInJson(chunk),
+    () => stripTrailingCommasJson(chunk),
+  ];
+  for (const make of attempts) {
+    try {
+      const v = JSON.parse(make());
+      if (v && typeof v === "object") return v;
+    } catch {
+      /* 다음 복구 시도 */
+    }
+  }
+  return null;
+}
+
+/**
  * Gemini가 JSON 외 문자를 섞거나 잘랐을 때 파싱 시도
  */
 function parseGeminiAnalysisJson(raw) {
@@ -490,27 +602,21 @@ function parseGeminiAnalysisJson(raw) {
   const candidates = [raw.trim(), stripMarkdownJsonFence(raw)];
 
   for (const chunk of candidates) {
-    try {
-      const v = JSON.parse(chunk);
-      if (v && typeof v === "object") return v;
-    } catch {
-      /* 다음 시도 */
-    }
+    const v = tryParseJsonLoose(chunk);
+    if (v) return v;
   }
 
   const cleaned = stripMarkdownJsonFence(raw);
   const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
   if (jsonMatch) {
+    const v = tryParseJsonLoose(jsonMatch[0]);
+    if (v) return v;
+    const partial = jsonMatch[0];
+    const fixed = partial + '"}}'.repeat(3);
     try {
-      return JSON.parse(jsonMatch[0]);
+      return JSON.parse(fixed);
     } catch {
-      const partial = jsonMatch[0];
-      const fixed = partial + '"}}'.repeat(3);
-      try {
-        return JSON.parse(fixed);
-      } catch {
-        /* 복구 불가 */
-      }
+      /* 복구 불가 */
     }
   }
 
