@@ -3,12 +3,14 @@
 import { useState } from "react";
 import {
   buildSignalChips,
+  buildInterestBalance,
   resolveAttractionTemperature,
   temperatureBand,
   buildShareText,
 } from "@/lib/some-signals";
 import { PRODUCT_INFO } from "@/lib/business-info";
 import TemperatureGauge from "./TemperatureGauge";
+import InterestBalance from "./InterestBalance";
 import ShareCard from "./ShareCard";
 
 /**
@@ -90,8 +92,10 @@ function buildBait({ hookQuote, chips, temp, band, who, flags }) {
 
 /**
  * 무료 결과 = 진단 + 미끼, 유료 = 3단 스토리 해답.
- * 보여주는 것(무료): 호감 온도 · 팩폭 한 줄 · 캡처에서 센 숫자 4칸 · 그 상황/고민 한 줄 · 결정적 한마디 미끼
+ * 보여주는 것(무료): 호감 온도 · 팩폭 한 줄 · 종합 관심도 비교 그래프 · 그 상황/고민 한 줄 · 결정적 한마디 미끼
  * 잠그는 것(유료 3단 스토리): 결론(판정 & 핵심 근거) → ① 왜 저러는지(속마음 해부) → ② 그래서 난 어떡해(당장 할 행동 & 지뢰) → 마무리
+ * 금액·결제 버튼은 무료 영역에 두지 않는다 — 잠금 카드를 누르면 결제 모달이 뜨고,
+ * 페이지 가장 마지막에만 최종 결제 안내(금액 포함)를 둔다.
  */
 export default function FreeResultLocked({
   result,
@@ -142,8 +146,10 @@ export default function FreeResultLocked({
   const temp = resolveAttractionTemperature(result);
   const band = temperatureBand(temp.value);
   const allChips = buildSignalChips(result);
-  /** 무료 신뢰 카드는 "캡처에서 센 숫자 4칸"으로 고정한다(2×2 그리드) */
+  /** 무료 신뢰 카드는 "캡처에서 센 숫자 4칸"으로 고정한다(2×2 그리드) — 관심도 그래프가 없는 경우의 대체 표시 */
   const chips = allChips.slice(0, 4);
+  /** 종합 관심도 비교(상대 vs 나 비중) — 양쪽 비교 지표가 있을 때만 그린다 */
+  const balance = buildInterestBalance(result);
   const guessConf = confidenceDisplay != null ? confidenceDisplay : confidence;
   const who = targetName?.trim() || "이 사람";
   const price = PRODUCT_INFO.price;
@@ -181,7 +187,7 @@ export default function FreeResultLocked({
   };
 
   return (
-    <div className="pt-4 pb-44 break-keep">
+    <div className="pt-4 pb-10 break-keep">
       {/* 무료 범위 안내 */}
       <div className="text-center mb-3 anim-slide-up">
         <span
@@ -191,7 +197,7 @@ export default function FreeResultLocked({
             color: "#5b4300",
           }}
         >
-          🎁 무료 진단 — 온도·센 숫자까지
+          🎁 무료 진단 — 온도·관심도까지
         </span>
       </div>
 
@@ -289,8 +295,10 @@ export default function FreeResultLocked({
         )}
       </div>
 
-      {/* 4. 지표 숫자 (신뢰) */}
-      {chips.length > 0 && (
+      {/* 4. 종합 관심도 비교 그래프 (신뢰) — 원시 숫자는 '계산 근거 보기'로 접힘 */}
+      {balance ? (
+        <InterestBalance balance={balance} result={result} who={who} />
+      ) : chips.length > 0 ? (
         <div className="anim-slide-up mb-3">
           <p className="text-[11px] font-extrabold text-gray-500 px-1 mb-1.5">
             캡처에서 직접 센 숫자
@@ -315,7 +323,7 @@ export default function FreeResultLocked({
             ))}
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* 5. 주관식 장면 — "내 상황을 읽었네" 신뢰 확보 */}
       {(tease.moment || tease.line) && (
@@ -449,20 +457,7 @@ export default function FreeResultLocked({
         </p>
       </div>
 
-      {/* 10. 가격 허들 — 단건 1회 결제 · 커피 반 잔 */}
-      <div className="mt-3 flex items-center justify-between px-1">
-        <p className="text-[11px] font-bold text-gray-500">
-          결론 · ① 왜 저러는지 · ② 그래서 난 어떡해 · 마무리
-        </p>
-        <p className="text-[12px] font-extrabold text-gray-800">
-          ₩{price.toLocaleString()}
-        </p>
-      </div>
-      <p className="mt-1 px-1 text-[10.5px] font-bold text-amber-800">
-        정기구독 아님 · 단건 1회 결제 · 커피 반 잔 값
-      </p>
-
-      {/* 11. 공유 (유입 동선) */}
+      {/* 10. 공유 (유입 동선) */}
       <div className="mt-4 text-center">
         <button
           type="button"
@@ -494,37 +489,49 @@ export default function FreeResultLocked({
         이 분석은 재미로 보는 추정이에요. 사람 마음은 네 글자로 잘리지 않아요.
       </p>
 
-      {/* 12. 고정 CTA */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none">
-        <div className="max-w-lg mx-auto px-3 pb-3 pt-2 pointer-events-auto"
-          style={{ background: "linear-gradient(to top, rgba(255,250,240,0.98) 65%, rgba(255,250,240,0))" }}>
+      {/* 11. 최종 결제 안내 — 페이지 가장 마지막에만 금액·결제 버튼 노출 */}
+      <div
+        className="anim-slide-up mt-6 rounded-[1.4rem] p-4 relative overflow-hidden"
+        style={{
+          background: "linear-gradient(160deg,#FFFDF2 0%,#FFF3CE 100%)",
+          border: "1.5px solid rgba(232,180,40,0.55)",
+          boxShadow: "0 12px 30px rgba(214,160,40,0.16)",
+        }}
+      >
+        <div className="flex items-end justify-between gap-2 mb-1">
+          <p className="text-[10px] font-extrabold text-amber-700">
+            🔒 속마음 리포트 1회 · 결론부터 처방까지
+          </p>
+          <p className="shrink-0 text-[20px] font-black text-gray-900 leading-none">
+            ₩{price.toLocaleString()}
+          </p>
+        </div>
+        <p className="text-[11px] font-bold text-gray-600 leading-snug">
+          결론 · ① 왜 저러는지 · ② 그래서 난 어떡해 · 마무리 — 정기구독 아님 · 단건 1회 결제
+        </p>
+        <button
+          type="button"
+          onClick={onGoPremium}
+          className="mt-3 w-full rounded-[1.2rem] py-3.5 font-extrabold text-[15px] text-gray-900 active:scale-[0.99] transition-transform"
+          style={{
+            background: "linear-gradient(90deg,#FEE500 0%,#FFE100 45%,#FFD000 100%)",
+            boxShadow: "0 10px 26px rgba(254,225,0,0.5), 0 2px 0 rgba(225,180,0,0.22)",
+          }}
+        >
+          🔒 잠긴 3장 열기 · ₩{price.toLocaleString()}
+        </button>
+        <p className="mt-1.5 text-[10.5px] text-center text-gray-500 font-bold">
+          방금 올린 캡처·답변 그대로 — 다시 안 올려도 돼요
+        </p>
+        {typeof onAddCapturesThenPay === "function" && (
           <button
             type="button"
-            onClick={onGoPremium}
-            className="w-full rounded-[1.25rem] py-4 font-extrabold text-[16px] text-gray-900 active:scale-[0.99] transition-transform"
-            style={{
-              background: "linear-gradient(90deg,#FEE500 0%,#FFE100 45%,#FFD000 100%)",
-              boxShadow: "0 10px 26px rgba(254,225,0,0.55), 0 2px 0 rgba(225,180,0,0.22)",
-            }}
+            onClick={onAddCapturesThenPay}
+            className="mt-1 w-full py-1.5 text-[11px] font-bold text-amber-800 underline underline-offset-2 decoration-amber-300"
           >
-            🔒 유료 리포트 3단 스토리 열기 · ₩{price.toLocaleString()}
+            캡처를 더 넣으면 인용 근거가 더 정확해져요 (선택)
           </button>
-          <p className="text-[11px] text-center text-gray-600 mt-1.5 font-bold">
-            정기구독 아님 · 1회 결제 · 커피 반 잔 값
-          </p>
-          <p className="text-[11px] text-center text-gray-500">
-            방금 올린 캡처·답변 그대로 — 다시 안 올려도 돼요
-          </p>
-          {typeof onAddCapturesThenPay === "function" && (
-            <button
-              type="button"
-              onClick={onAddCapturesThenPay}
-              className="mt-1 w-full py-1.5 text-[11px] font-bold text-amber-800 underline underline-offset-2 decoration-amber-300"
-            >
-              캡처를 더 넣으면 인용 근거가 더 정확해져요 (선택)
-            </button>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

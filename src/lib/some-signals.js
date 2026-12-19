@@ -265,6 +265,120 @@ export function buildSignalChips(result) {
   return chips;
 }
 
+/** 한글 받침 유무에 따른 조사 선택 (예: 지훈→으로, 현주→로) */
+function josaFor(word, withBatchim, withoutBatchim) {
+  const s = String(word || "").trim();
+  if (!s) return withoutBatchim;
+  const code = s.charCodeAt(s.length - 1);
+  if (code < 0xac00 || code > 0xd7a3) return withoutBatchim;
+  return (code - 0xac00) % 28 !== 0 ? withBatchim : withoutBatchim;
+}
+
+/**
+ * 종합 관심도 비교 — 캡처에서 센 양방향 지표(선톡·질문)를 축으로 삼아
+ * 두 사람 사이 비중(합 100%)을 구하고, 상대 쪽만 관측 가능한 신호
+ * (답장 텀·이모티콘·호칭 변화·개방/회피)를 상대 관심 오즈에 가감한다.
+ * 양쪽을 비교할 수 있는 지표가 하나도 없으면 null — 화면은 블록을 숨긴다(없는 수치를 만들지 않음).
+ * @returns {{
+ *   themPct:number, mePct:number, gap:number, leader:"them"|"me"|"tie",
+ *   headline:string, reason:string, detail:string[],
+ *   dims:{key:string,label:string,them:number,me:number,lean:"them"|"me"|"even"}[],
+ *   smoothed:boolean
+ * } | null}
+ */
+export function buildInterestBalance(result) {
+  const m = normalizeSignalMetrics(result?.signalMetrics);
+  if (!m) return null;
+
+  const allDims = [];
+  if (m.initiation?.them != null && m.initiation?.me != null) {
+    allDims.push({ key: "initiation", label: "선톡", weight: 0.45, them: m.initiation.them, me: m.initiation.me });
+  }
+  if (m.questions?.them != null && m.questions?.me != null) {
+    allDims.push({ key: "questions", label: "질문", weight: 0.35, them: m.questions.them, me: m.questions.me });
+  }
+  const dims = allDims.filter((d) => d.them + d.me > 0);
+  if (!dims.length) return null;
+
+  const wSum = dims.reduce((s, d) => s + d.weight, 0);
+  let shareThem = 0;
+  const dimsOut = [];
+  let smoothed = false;
+  for (const d of dims) {
+    if (d.them === 0 || d.me === 0) smoothed = true;
+    /** 라플라스 보정: 0:5 같은 한쪽 몰림도 0%/100%로 단정하지 않는다 */
+    const share = (d.them + 1) / (d.them + d.me + 2);
+    shareThem += (d.weight / wSum) * share;
+    dimsOut.push({
+      key: d.key,
+      label: d.label,
+      them: d.them,
+      me: d.me,
+      lean: share > 0.55 ? "them" : share < 0.45 ? "me" : "even",
+    });
+  }
+
+  /** 상대 쪽만 관측 가능한 신호 → 상대 관심 오즈 배수 */
+  let factor = 1;
+  const detail = [];
+  const tempo = m.replyTempo?.label;
+  if (tempo === "빠름") {
+    factor *= 1.28;
+    detail.push("답장이 빨라요");
+  } else if (tempo === "느림") {
+    factor *= 0.74;
+    detail.push("답장이 느려요");
+  } else if (tempo === "들쭉날쭉") {
+    factor *= 0.94;
+    detail.push("답장 텀이 들쭉날쭉해요");
+  }
+  const emoji = m.emojiDensity?.label;
+  if (emoji === "높음") {
+    factor *= 1.16;
+    detail.push("이모티콘을 많이 써요");
+  } else if (emoji === "낮음") {
+    factor *= 0.86;
+  }
+  if (m.addressShift?.to && m.addressShift.to !== m.addressShift.from) {
+    factor *= 1.12;
+    detail.push(`호칭이 「${m.addressShift.to}」${josaFor(m.addressShift.to, "으로", "로")} 바뀌었어요`);
+  }
+  if (m.openness.length) factor *= Math.min(1.22, 1 + 0.05 * m.openness.length);
+  if (m.avoidance.length) factor *= Math.max(0.68, 1 - 0.07 * m.avoidance.length);
+
+  const odds = shareThem / Math.max(0.0001, 1 - shareThem);
+  const pumped = odds * factor;
+  const rawThem = pumped / (1 + pumped);
+  /** 12~88%로 자른다 — 캡처 몇 장으로 0%/100%를 단정하지 않는다 */
+  const themPct = Math.max(12, Math.min(88, Math.round(rawThem * 100)));
+  const mePct = 100 - themPct;
+  const gap = themPct - mePct;
+  const leader = Math.abs(gap) <= 8 ? "tie" : gap > 0 ? "them" : "me";
+
+  const leans = dimsOut.map((d) => d.lean);
+  const bothSame = dimsOut.length > 1 && leans.every((l) => l === leans[0]);
+  let reason;
+  if (dimsOut.length === 1) {
+    const d = dimsOut[0];
+    reason =
+      d.lean === "even"
+        ? `${d.label} 숫자가 거의 같아요`
+        : d.lean === "them"
+          ? `${d.label}은 상대 쪽이 더 많아요`
+          : `${d.label}은 네 쪽이 더 많아요`;
+  } else if (bothSame && leans[0] === "them") reason = "먼저 연락도 질문도 상대 쪽이 더 많아요";
+  else if (bothSame && leans[0] === "me") reason = "먼저 연락도 질문도 네 쪽이 더 많아요";
+  else if (leans.every((l) => l === "even")) reason = "선톡과 질문 숫자가 거의 같아요";
+  else reason = "먼저 연락과 질문의 방향이 엇갈려요";
+
+  let headline;
+  if (leader === "tie") headline = "거의 반반 — 지금은 팽팽해요";
+  else if (leader === "them") headline = "지금은 상대가 더 달리는 쪽이에요";
+  else headline = "지금은 네가 더 달리는 쪽이에요";
+
+  return { themPct, mePct, gap, leader, headline, reason, detail, dims: dimsOut, smoothed };
+}
+
 /** 유료 핵심 4종 — 모델 응답을 화면이 바로 쓸 수 있게 정리 */
 export function normalizeTrueFeelings(raw) {
   if (!Array.isArray(raw)) return [];
