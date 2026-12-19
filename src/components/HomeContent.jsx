@@ -384,7 +384,7 @@ export default function HomeContent() {
     <div
       className={
         isPickTierLanding
-          ? "min-h-screen mbti-kakao-shell"
+          ? "mbti-kakao-shell"
           : useWarmShell
             ? "min-h-screen mbti-warm-shell"
             : "min-h-screen"
@@ -396,7 +396,9 @@ export default function HomeContent() {
         showFreeBadge={isPickTierLanding}
       />
 
-      <main className="max-w-lg mx-auto px-4 pb-24 relative">
+      <main
+        className={`max-w-lg mx-auto px-4 relative ${isPickTierLanding ? "pb-6" : "pb-24"}`}
+      >
         {previewTestEnabled && (
           <div
             className="mt-3 rounded-xl border border-violet-400/60 bg-violet-50/95 px-3 py-2 text-center text-[11px] text-violet-900"

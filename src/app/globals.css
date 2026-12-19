@@ -140,11 +140,20 @@ body {
   border-radius: 24px;
 }
 
+/* 헤더 — 첫 화면에서는 옐로 그라데이션 위에 그대로 얹히도록 투명(구분선 없음).
+ * 스크롤을 내려 본문이 헤더 뒤를 지나갈 때만 .is-scrolled 로 반투명 유리 배경을 켜 가독성을 지킨다. */
 .glass-header {
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid #f4ead8;
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.glass-header.is-scrolled {
+  background: rgba(255, 252, 240, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom-color: rgba(244, 234, 216, 0.85);
+  box-shadow: 0 4px 16px rgba(180, 140, 50, 0.06);
 }
 
 /* ─── 애니메이션 ─── */
@@ -216,12 +225,43 @@ body {
 
 textarea:focus, input:focus { outline: none; }
 
-/* 첫 화면 — 시안 C_yellow: 따뜻한 옐로 그라데이션 (1·2페이지 통합 랜딩) */
+/* 첫 화면 — 시안 C_yellow: 따뜻한 옐로 그라데이션 (1·2페이지 통합 랜딩)
+ * 그라데이션은 body:has(.mbti-kakao-shell) 에 깔아(아래) 헤더부터 푸터 끝까지 한 장으로 이어진다.
+ * 셸은 투명 처리하고, 첫 화면은 내용 높이에 맞춰 푸터가 바로 붙도록 min-height 를 강제하지 않는다. */
 .mbti-kakao-shell {
   position: relative;
+  flex: 1 0 auto;
+  background: transparent;
+  color: var(--mbti-warm-text);
+}
+
+/* 첫 화면: body 를 세로 flex 로 둬 셸이 남는 높이를 채우고 푸터를 화면 맨 아래에 붙인다.
+ * 배경 그라데이션은 body 에 한 장으로 깔려 헤더부터 푸터 끝까지 끊기지 않는다. */
+body:has(.mbti-kakao-shell) {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: linear-gradient(180deg, #fffceb 0%, #fff6c9 42%, #ffefaf 100%);
-  color: var(--mbti-warm-text);
+  background-attachment: scroll;
+}
+
+/* 셸 페이지(첫 화면·V2 플로우·약관)에서는 푸터까지 같은 배경이 이어지도록 body 배경을 셸과 맞춘다. */
+
+body:has(.mbti-warm-shell) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--mbti-warm-bg-top) 0%, var(--mbti-warm-bg-bottom) 100%);
+  background-attachment: scroll;
+}
+
+body:has(.mbti-warm-shell) .mbti-warm-shell {
+  flex: 1 0 auto;
+}
+
+body:has(.legal-shell) {
+  background: #fff7e6;
+  background-attachment: scroll;
 }
 
 /* ─── 첫 화면 전용 둥근 한글 폰트 ───
@@ -291,15 +331,11 @@ textarea:focus, input:focus { outline: none; }
   font-family: inherit;
 }
 
-/* v5 스타일 플로우 배경 (티어 선택·프리미엄 마법사) */
+/* v5 스타일 플로우 배경 (티어 선택·프리미엄 마법사) — 그라데이션은 body:has(.mbti-warm-shell) 에서 깔린다 */
 .mbti-warm-shell {
   position: relative;
   min-height: 100vh;
-  background: linear-gradient(
-    180deg,
-    var(--mbti-warm-bg-top) 0%,
-    var(--mbti-warm-bg-bottom) 100%
-  );
+  background: transparent;
   color: var(--mbti-warm-text);
 }
 

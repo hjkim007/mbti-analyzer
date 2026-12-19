@@ -99,7 +99,7 @@ export default function LegalDocument({
   const others = LEGAL_DOCS.filter((doc) => doc.href !== currentHref);
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#fffbf0_0%,#fff7e6_100%)]">
+    <div className="legal-shell min-h-screen bg-[linear-gradient(180deg,#fffbf0_0%,#fff7e6_100%)]">
       <header className="sticky top-0 z-10 border-b border-[rgba(200,180,150,0.35)] bg-white/85 backdrop-blur">
         <div className="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 py-3">
           <Link

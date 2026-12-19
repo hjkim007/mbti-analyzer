@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   BUSINESS_HOURS,
   BUSINESS_INFO,
@@ -11,9 +14,11 @@ import {
  * 전자상거래법·PG 심사 대응용 전 페이지 하단 사업자 정보 푸터.
  * 값은 `@/lib/business-info` 한 곳에서만 관리한다.
  *
- * 레이아웃(미니멀 3단):
+ * 배경·상단 구분선 없이 투명 처리 — 페이지 그라데이션이 푸터 끝까지 한 장으로 이어지게 한다.
+ * (홈 셸 배경은 globals.css 의 body:has(.mbti-kakao-shell / .mbti-warm-shell / .legal-shell) 이 담당)
+ *
+ * 레이아웃(미니멀 3단, 컴팩트):
  * 1층 브랜드 + 약관 링크 → 2층 고객센터(연락처·운영시간 1~2줄) → 3층 사업자 정보 3줄 + 저작권.
- * 장식(알약 테두리 칩·박스 버튼·5줄 라벨/값 표·구분선)은 덜어내고 텍스트 흐름만 남긴다.
  */
 const TEL_HREF = `tel:${BUSINESS_INFO.phone.replace(/[^0-9+]/g, "")}`;
 const MAIL_HREF = `mailto:${BUSINESS_INFO.email}`;
@@ -24,19 +29,24 @@ const CLOSED_TEXT = BUSINESS_HOURS.closedNote
   .replace(/^\*\s*/, "")
   .replace(/,\s*/g, "·");
 
-const LABEL_CLASS = "shrink-0 text-[11px] font-semibold text-[#8a7a63]";
+const LABEL_CLASS = "shrink-0 text-[11px] font-semibold text-[#7a6650]";
 
 const LINK_CLASS =
   "rounded-sm font-medium text-[#4a3a24] underline-offset-2 transition-colors hover:text-[#c2650a] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5a623]/50 focus-visible:ring-offset-1";
 
-const SEP_CLASS = "mx-1.5 text-[#d3c4ad]";
+const SEP_CLASS = "mx-1.5 text-[#c9b99e]";
 
 export default function SiteFooter() {
+  const pathname = usePathname();
+  /** 썸 스캐너 홈에서는 새 이름으로, 약관 등 다른 페이지에서는 기존 문서 표기와 맞춘다 */
+  const serviceLabel =
+    pathname === "/" ? "카톡 썸 스캐너" : BUSINESS_INFO.serviceName;
+
   return (
-    <footer className="border-t border-[rgba(200,180,150,0.3)] bg-[rgba(255,253,247,0.82)] backdrop-blur-sm">
-      <div className="mx-auto w-full max-w-lg px-4 py-7 text-[#5c4a32] sm:max-w-2xl sm:px-5 sm:py-8">
+    <footer className="bg-transparent">
+      <div className="mx-auto w-full max-w-lg px-5 pb-6 pt-2 text-[#5c4a32] sm:max-w-2xl sm:px-5 sm:pb-7 sm:pt-3">
         {/* 1층 — 브랜드 + 약관 링크 */}
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-center gap-1.5">
             <span
               className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] text-[9px] leading-none"
@@ -46,18 +56,18 @@ export default function SiteFooter() {
               💬
             </span>
             <span className="text-[12px] font-bold tracking-[-0.01em] text-[#2d1f0e]">
-              카톡 MBTI 스캐너
+              {serviceLabel}
             </span>
           </div>
 
           <nav
             aria-label="약관 및 정책"
-            className="flex flex-wrap items-center text-[11px] text-[#6b5a44]"
+            className="flex flex-wrap items-center text-[11px] text-[#5f4e37]"
           >
             {LEGAL_DOCS.map((doc, i) => (
               <span key={doc.href} className="flex items-center">
                 {i > 0 && (
-                  <span aria-hidden className="mx-2 text-[#d3c4ad]">
+                  <span aria-hidden className="mx-2 text-[#c9b99e]">
                     ·
                   </span>
                 )}
@@ -69,30 +79,30 @@ export default function SiteFooter() {
           </nav>
         </div>
 
-        {/* 2층 — 고객센터: 연락처 1줄 + 운영시간 1줄 */}
-        <div className="mt-5 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
+        {/* 2층 — 고객센터: 연락처 1줄 + 운영시간 1줄 (모바일에서도 '고객센터' 라벨을 연락처 앞에 붙임) */}
+        <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:mt-3 sm:gap-x-4">
           <span className={LABEL_CLASS}>고객센터</span>
-          <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="flex flex-wrap items-baseline gap-x-1.5 text-[11.5px] leading-relaxed">
               <a href={TEL_HREF} className={LINK_CLASS}>
                 {BUSINESS_INFO.phone}
               </a>
-              <span aria-hidden className="text-[#d3c4ad]">
+              <span aria-hidden className="text-[#c9b99e]">
                 ·
               </span>
               <a href={MAIL_HREF} className={`${LINK_CLASS} break-all`}>
                 {BUSINESS_INFO.email}
               </a>
             </p>
-            <p className="break-keep text-[10.5px] leading-relaxed text-[#8a7a63]">
+            <p className="break-keep text-[10.5px] leading-relaxed text-[#6f5d44]">
               {HOURS_TEXT}
-              <span className="text-[#a3927b]"> ({CLOSED_TEXT})</span>
+              <span className="text-[#7c6b53]"> ({CLOSED_TEXT})</span>
             </p>
           </div>
         </div>
 
         {/* 3층 — 사업자 정보 3줄 + 저작권 */}
-        <div className="mt-4 space-y-0.5 break-keep text-[10.5px] leading-[1.7] text-[#8a7a63]">
+        <div className="mt-2 space-y-0.5 break-keep text-[10.5px] leading-[1.65] text-[#6f5d44] sm:mt-2.5">
           <p>
             {BUSINESS_INFO.companyName}
             <span aria-hidden className={SEP_CLASS}>
@@ -110,7 +120,7 @@ export default function SiteFooter() {
               href={FTC_CHECK_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-sm font-medium text-[#6b5a44] underline decoration-[rgba(200,180,150,0.8)] underline-offset-[3px] transition-colors hover:text-[#c2650a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5a623]/50"
+              className="rounded-sm font-medium text-[#5f4e37] underline decoration-[rgba(160,135,95,0.75)] underline-offset-[3px] transition-colors hover:text-[#c2650a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5a623]/50"
             >
               사업자정보확인
             </a>
@@ -119,12 +129,12 @@ export default function SiteFooter() {
               데스크톱(sm 이상): 기존처럼 구분자 `|` 와 함께 한 줄 */}
           <p>
             통신판매업신고 {BUSINESS_INFO.mailOrderNumber}
-            <span aria-hidden className="mx-1.5 hidden text-[#d3c4ad] sm:inline">
+            <span aria-hidden className="mx-1.5 hidden text-[#c9b99e] sm:inline">
               |
             </span>
             <span className="block sm:inline">{getPublicAddress()}</span>
           </p>
-          <p className="text-[#a3927b]">
+          <p className="text-[#7c6b53]">
             © {new Date().getFullYear()} {BUSINESS_INFO.companyName}. All rights
             reserved.
           </p>

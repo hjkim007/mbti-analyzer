@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 /** 노란 말풍선 로고 (이모지 대신 SVG — 기기마다 모양이 달라지지 않게) */
 function LogoMark() {
   return (
@@ -23,6 +25,26 @@ function LogoMark() {
  * @param {{ freeRemaining?: number | null, onGoHome?: () => void, showFreeBadge?: boolean }} props
  */
 export default function Header({ onGoHome }) {
+  /** 스크롤을 내려 본문이 헤더 뒤를 지나갈 때만 반투명 배경을 켠다(첫 화면은 투명하게 그라데이션 위에 얹힘) */
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      setScrolled(window.scrollY > 8);
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
   const brand = (
     <>
       <LogoMark />
@@ -33,7 +55,7 @@ export default function Header({ onGoHome }) {
   );
 
   return (
-    <header className="glass-header sticky top-0 z-40">
+    <header className={`glass-header sticky top-0 z-40${scrolled ? " is-scrolled" : ""}`}>
       <div className="max-w-lg mx-auto px-5 h-16 flex items-center gap-2">
         {onGoHome ? (
           <button
