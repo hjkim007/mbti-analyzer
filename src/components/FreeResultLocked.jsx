@@ -27,15 +27,15 @@ const PAID_CARDS = [
     key: "why",
     icon: "💔",
     title: "① 왜 저러는지 — 속마음 해부",
-    meta: "겉으로 하는 말 vs 진짜 속마음 — 캡처 실제 대사로 해부",
-    bars: [92, 70],
+    meta: "겉으로 하는 말 vs 진짜 속마음 — 캡처 대사로 해부 · 속마음 3줄",
+    bars: [92, 66],
   },
   {
     key: "how",
     icon: "🧭",
-    title: "② 그래서 난 어떡해 — 당장 할 행동 & 지뢰",
-    meta: "유리한 포지션 · 추천 행동 · 먹히는 공략 포인트 · 절대 밟으면 안 되는 지뢰",
-    bars: [88, 62],
+    title: "② 그래서 난 어떡해",
+    meta: "유리한 포지션 · 추천 행동 · 공략 포인트 · 절대 금지 지뢰",
+    bars: [88, 74],
   },
 ];
 
@@ -181,7 +181,7 @@ export default function FreeResultLocked({
   };
 
   return (
-    <div className="pt-4 pb-40 break-keep">
+    <div className="pt-4 pb-44 break-keep">
       {/* 무료 범위 안내 */}
       <div className="text-center mb-3 anim-slide-up">
         <span
@@ -366,25 +366,33 @@ export default function FreeResultLocked({
         </p>
         <p className="mt-1.5 text-[12.5px] font-extrabold text-gray-900 leading-snug">
           {bait.lockedLabel} <LockedTail blocks={6} />{" "}
-          <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/95 text-amber-800 border border-amber-200 align-middle">
+          <button
+            type="button"
+            onClick={canPay ? onGoPremium : undefined}
+            disabled={!canPay}
+            aria-label="잠긴 판정 열기 — 결제 확인 모달 열기"
+            className="align-middle text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-white/95 text-amber-800 border border-amber-200 active:scale-95 transition-transform disabled:opacity-70"
+          >
             🔒 판정
-          </span>
+          </button>
         </p>
       </div>
 
       {/* 7. 진단 ↔ 처방 경계 */}
-      <div className="anim-slide-up flex items-center gap-2 mt-4 mb-1 px-1">
-        <span className="h-px flex-1" style={{ background: "rgba(232,120,10,0.25)" }} />
-        <span className="text-[10px] font-extrabold text-amber-700">여기까지가 진단</span>
-        <span className="h-px flex-1" style={{ background: "rgba(232,120,10,0.25)" }} />
+      <div className="anim-slide-up flex items-center gap-2.5 mt-5 mb-1.5 px-1">
+        <span className="h-px flex-1" style={{ background: "rgba(232,120,10,0.32)" }} />
+        <span className="text-[12.5px] font-extrabold tracking-tight" style={{ color: "#b45309" }}>
+          여기까지가 진단
+        </span>
+        <span className="h-px flex-1" style={{ background: "rgba(232,120,10,0.32)" }} />
       </div>
-      <p className="text-center text-[11.5px] font-bold text-gray-600 mb-2 px-2 leading-snug">
-        아래 3개는 <span className="text-amber-800">해답</span>이에요 — 판정이 아니라{" "}
-        <span className="text-gray-900">“왜 그러는지, 어떻게 움직일지”</span>
+      <p className="text-center text-[13px] font-bold text-gray-700 mb-3 px-2 leading-snug">
+        아래 3개는 <span className="text-amber-800 font-extrabold">처방</span>이에요 — 판정 한 줄부터{" "}
+        <span className="text-gray-900">“왜 그러는지, 그래서 난 어떡해”</span>까지
       </p>
 
       {/* 8. 잠긴 해답 3장 — 카드 전체가 결제 버튼 */}
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {PAID_CARDS.map((card) => (
           <button
             key={card.key}
@@ -392,39 +400,43 @@ export default function FreeResultLocked({
             onClick={canPay ? onGoPremium : undefined}
             disabled={!canPay}
             aria-label={`${card.title} — 잠김, 결제하고 열기`}
-            className="w-full text-left rounded-2xl px-3.5 py-3 relative overflow-hidden active:scale-[0.995] transition-transform disabled:opacity-70"
+            className="w-full text-left rounded-[1.35rem] px-4 py-3.5 relative overflow-hidden active:scale-[0.99] transition-transform disabled:opacity-70"
             style={{
-              background: "rgba(255,255,255,0.92)",
-              border: "1px solid rgba(200,180,150,0.4)",
+              background: "rgba(255,255,255,0.94)",
+              border: "1px solid rgba(236,222,200,0.9)",
+              boxShadow: "0 4px 14px rgba(180,140,80,0.07)",
             }}
           >
             <div className="flex items-center gap-2">
-              <span className="text-base" aria-hidden>
+              <span className="text-[17px] leading-none" aria-hidden>
                 {card.icon}
               </span>
-              <p className="text-[13px] font-extrabold text-gray-900 truncate">
+              <p className="min-w-0 flex-1 text-[15px] font-extrabold text-gray-900 leading-snug">
                 {card.title}
               </p>
-              <span className="ml-auto text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
+              <span
+                className="ml-auto text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shrink-0"
+                style={{ background: "#FEF0C7", color: "#92400e" }}
+              >
                 🔒 잠금
               </span>
             </div>
-            <div className="mt-1.5 space-y-1" aria-hidden>
+            <div className="mt-2.5 space-y-1.5" aria-hidden>
               {card.bars.map((w, i) => (
                 <div
                   key={i}
                   style={{
                     width: `${w}%`,
-                    height: 9,
-                    borderRadius: 6,
+                    height: 10,
+                    borderRadius: 999,
                     background:
-                      "linear-gradient(90deg, rgba(120,100,70,0.26), rgba(120,100,70,0.12))",
-                    filter: "blur(1.6px)",
+                      "linear-gradient(90deg, rgba(120,100,70,0.30), rgba(120,100,70,0.14))",
+                    filter: "blur(2px)",
                   }}
                 />
               ))}
             </div>
-            <p className="mt-1 text-[10px] text-gray-400">{card.meta}</p>
+            <p className="mt-2 text-[11px] font-bold text-gray-400 leading-snug">{card.meta}</p>
           </button>
         ))}
       </div>
@@ -489,25 +501,25 @@ export default function FreeResultLocked({
           <button
             type="button"
             onClick={onGoPremium}
-            className="w-full rounded-2xl py-4 font-extrabold text-[15px] text-gray-900 active:scale-[0.99] transition-transform"
+            className="w-full rounded-[1.25rem] py-4 font-extrabold text-[16px] text-gray-900 active:scale-[0.99] transition-transform"
             style={{
-              background: "linear-gradient(135deg,#FEE500,#FFC400)",
-              boxShadow: "0 10px 26px rgba(254,229,0,0.5)",
+              background: "linear-gradient(90deg,#FEE500 0%,#FFE100 45%,#FFD000 100%)",
+              boxShadow: "0 10px 26px rgba(254,225,0,0.55), 0 2px 0 rgba(225,180,0,0.22)",
             }}
           >
-            🔓 유료 리포트 3단 스토리 열기 · ₩{price.toLocaleString()}
+            🔒 유료 리포트 3단 스토리 열기 · ₩{price.toLocaleString()}
           </button>
-          <p className="text-[10px] text-center text-gray-500 mt-1.5 font-bold">
+          <p className="text-[11px] text-center text-gray-600 mt-1.5 font-bold">
             정기구독 아님 · 1회 결제 · 커피 반 잔 값
           </p>
-          <p className="text-[10px] text-center text-gray-400">
+          <p className="text-[11px] text-center text-gray-500">
             방금 올린 캡처·답변 그대로 — 다시 안 올려도 돼요
           </p>
           {typeof onAddCapturesThenPay === "function" && (
             <button
               type="button"
               onClick={onAddCapturesThenPay}
-              className="mt-1 w-full py-1.5 text-[10.5px] font-bold text-amber-800 underline underline-offset-2 decoration-amber-300"
+              className="mt-1 w-full py-1.5 text-[11px] font-bold text-amber-800 underline underline-offset-2 decoration-amber-300"
             >
               캡처를 더 넣으면 인용 근거가 더 정확해져요 (선택)
             </button>

@@ -40,6 +40,8 @@ const MUTED = "var(--mbti-warm-text-muted)";
 export default function CrushInputWizard({
   isPremium,
   isUpgrade = false,
+  /** 첫 화면에서 캡처를 이미 올린 경우 1(배경 정보)부터 시작 */
+  initialStep = 0,
   images,
   targetName,
   maxImages,
@@ -64,7 +66,10 @@ export default function CrushInputWizard({
   formIncompleteHint,
   onBackToTier,
 }) {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => {
+    const n = Number(initialStep);
+    return Number.isFinite(n) ? Math.max(0, Math.min(STEPS.length - 1, Math.floor(n))) : 0;
+  });
   const [qIndex, setQIndex] = useState(0);
   const lastQ = CRUSH_QUESTIONS.length - 1;
 

@@ -216,15 +216,11 @@ body {
 
 textarea:focus, input:focus { outline: none; }
 
-/* 첫 화면 — 심플 카카오 스타일: 순백 배경 */
+/* 첫 화면 — 시안 C_yellow: 따뜻한 옐로 그라데이션 (1·2페이지 통합 랜딩) */
 .mbti-kakao-shell {
   position: relative;
   min-height: 100vh;
-  background: linear-gradient(
-    180deg,
-    var(--mbti-warm-bg-top) 0%,
-    var(--mbti-warm-bg-bottom) 100%
-  );
+  background: linear-gradient(180deg, #fffceb 0%, #fff6c9 42%, #ffefaf 100%);
   color: var(--mbti-warm-text);
 }
 

@@ -30,6 +30,8 @@ export default function HomeContent() {
   /** 프리뷰(Vercel Preview)·로컬 dev 전용 테스트 모드 — 운영에선 서버가 항상 false */
   const [previewTestEnabled, setPreviewTestEnabled] = useState(false);
   const [testModeOn, setTestModeOn] = useState(true);
+  /** 첫 화면 '샘플 대화로 미리보기' 로딩 중 */
+  const [sampleLoading, setSampleLoading] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -55,6 +57,11 @@ export default function HomeContent() {
       : null;
 
   const handlePaymentConfirm = async () => {
+    /** 프리뷰 테스트 모드 — 실제 PG 결제 없이 기존 테스트 잠금해제(유료 재분석) 로직을 유지 */
+    if (testModeActive) {
+      analysis.runPremiumTestAnalysis();
+      return;
+    }
     const deviceId = await getDeviceId();
     const paymentId = await payment.pay(deviceId);
     if (paymentId) {
@@ -279,15 +286,42 @@ export default function HomeContent() {
     };
   };
 
-  const handleGoPremium = useCallback(() => {
-    /** 프리뷰 테스트 모드면 결제 모달 없이 바로 유료 리포트 재분석 */
-    if (testModeActive) {
-      analysis.runPremiumTestAnalysis();
-      return;
+  /**
+   * 첫 화면 '샘플 대화로 미리보기' — 샘플 카톡 캡처 6장을 올리고 바로 배경 정보(2/4) 단계로.
+   * (샘플은 public/samples/kakao_sim_01~06.png · 실제 분석은 사용자가 답을 고른 뒤에만 돈다)
+   */
+  const handleSamplePreview = useCallback(async () => {
+    if (sampleLoading) return;
+    setSampleLoading(true);
+    try {
+      const names = ["01", "02", "03", "04", "05", "06"].map((n) => `kakao_sim_${n}.png`);
+      const blobs = await Promise.all(
+        names.map(async (name) => {
+          const res = await fetch(`/samples/${name}`);
+          if (!res.ok) throw new Error(`sample fetch failed: ${name}`);
+          return res.blob();
+        }),
+      );
+      const files = blobs.map(
+        (b, i) => new File([b], names[i], { type: b.type || "image/png" }),
+      );
+      analysis.addImages(files, { role: "chat" });
+      if (!analysis.targetName.trim()) analysis.setTargetName("팀장님");
+      analysis.enterInputFlow("free", 1);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } catch (err) {
+      console.error("샘플 대화 불러오기 실패:", err);
+    } finally {
+      setSampleLoading(false);
     }
-    /** 무료 결과의 잠금 CTA → 다시 입력하지 않고 결제 모달로 직행 */
+  }, [analysis, sampleLoading]);
+
+  const handleGoPremium = useCallback(() => {
+    /** 무료 결과의 잠금 카드·티저·CTA → 다시 입력하지 않고 결제 확인 모달로 직행.
+     *  프리뷰 테스트 모드에서도 모달을 먼저 보여주고, 모달의 결제 버튼(handlePaymentConfirm)에서
+     *  기존 테스트 잠금해제 로직을 탄다. */
     analysis.openUpgradePayment();
-  }, [analysis, testModeActive]);
+  }, [analysis]);
 
   const handleRequestAnalysis = () =>
     analysis.requestAnalysis({ testMode: testModeActive });
@@ -428,7 +462,21 @@ export default function HomeContent() {
 
         {analysis.stage === "main" &&
           analysis.flowPhase === "pickTier" && (
-            <TierPickScreen onPickFree={() => analysis.enterInputFlow("free")} />
+            <TierPickScreen
+              onPickFree={() =>
+                analysis.enterInputFlow(
+                  "free",
+                  analysis.chatImageCount >= MIN_CHAT_IMAGES ? 1 : 0,
+                )
+              }
+              images={analysis.images}
+              onAddImages={analysis.addImages}
+              onRemoveImage={analysis.removeImage}
+              onSamplePreview={handleSamplePreview}
+              isSampleLoading={sampleLoading}
+              maxImages={chatCap}
+              minImages={MIN_CHAT_IMAGES}
+            />
           )}
 
         {showInputFlow && (
@@ -436,6 +484,7 @@ export default function HomeContent() {
             <CrushInputWizard
               isPremium={analysis.isDeepTab}
               isUpgrade={analysis.fromFreeResult}
+              initialStep={analysis.initialStep}
               onBackToTier={analysis.backToTierPick}
               images={analysis.images}
               targetName={analysis.targetName}

@@ -48,8 +48,10 @@ function rejectReasonToMessage(err, fallback) {
 
 export default function useAnalysis() {
   const [stage, setStage] = useState("main");
-  /** pickTier: 무료/유료 카드 선택 전 · input: 입력 플로우 */
+  /** pickTier: 통합 첫 화면(랜딩·업로드) · input: 입력 플로우 */
   const [flowPhase, setFlowPhase] = useState("pickTier");
+  /** 입력 마법사가 처음 열릴 때 시작할 단계 (0=캡처, 1=배경 …) — 첫 화면에서 캡처를 이미 올렸으면 1 */
+  const [initialStep, setInitialStep] = useState(0);
   /** free | premium — UI 탭 (API mode와 동일) */
   const [activeTab, setActiveTabState] = useState("free");
   const [images, setImages] = useState([]);
@@ -204,33 +206,25 @@ export default function useAnalysis() {
     });
   }, []);
 
-  /** 티어 카드에서 선택 후 입력 단계로 */
-  const enterInputFlow = useCallback((tabId) => {
+  /** 첫 화면(또는 무료 진입)에서 입력 단계로. step: 마법사 시작 단계(0=캡처 · 1=배경 …) */
+  const enterInputFlow = useCallback((tabId, step = 0) => {
     handleTabChange(tabId);
+    const n = Number(step);
+    setInitialStep(Number.isFinite(n) ? Math.max(0, Math.min(3, Math.floor(n))) : 0);
     setFlowPhase("input");
   }, [handleTabChange]);
 
-  /** 티어 선택 화면으로 — 폼 초기화 */
+  /** 입력 화면 '처음으로' → 통합 첫 화면(랜딩)으로. 올린 캡처·입력값은 그대로 둔다(첫 화면에서 이어서 업로드/재진입). */
   const backToTierPick = useCallback(() => {
     loadingSessionRef.current += 1;
     clearInterval(timerRef.current);
     setError(null);
     setGeminiErrorDetail(null);
-    images.forEach((img) => {
-      if (img?.preview) URL.revokeObjectURL(img.preview);
-    });
-    setImages([]);
-    setTargetName("");
-    setMemo("");
-    setBackground(DEFAULT_BACKGROUND);
-    setBehaviorCheck({});
-    setStory("");
-    setRelationshipGoal(CRUSH_RELATIONSHIP_GOAL_DEFAULT);
     setUpgradePayOpen(false);
     setActiveTabState("free");
     setFlowPhase("pickTier");
     setFromFreeResult(false);
-  }, [images]);
+  }, []);
 
   const setBackgroundField = useCallback((key, value) => {
     setBackground((prev) => ({ ...prev, [key]: value }));
@@ -525,6 +519,7 @@ export default function useAnalysis() {
     setResult(null);
     setError(null);
     setGeminiErrorDetail(null);
+    setInitialStep(0);
     setActiveTabState("premium");
     setFlowPhase("input");
     setFromFreeResult(true);
@@ -546,6 +541,7 @@ export default function useAnalysis() {
     setBehaviorCheck({});
     setStory("");
     setRelationshipGoal(CRUSH_RELATIONSHIP_GOAL_DEFAULT);
+    setInitialStep(0);
     setUpgradePayOpen(false);
     setError(null);
     setGeminiErrorDetail(null);
@@ -566,6 +562,7 @@ export default function useAnalysis() {
     backToTierPick,
     activeTab,
     setActiveTab: handleTabChange,
+    initialStep,
     images,
     targetName,
     memo,
